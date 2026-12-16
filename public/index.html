@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CavetAI Ops — Hệ Thống AI Vận Hành Tìm Kiếm KHM Vay Cavet Xe</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D6E52'/%3E%3Ctext x='32' y='41' text-anchor='middle' fill='white' font-family='sans-serif' font-size='26' font-weight='700'%3ECA%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Trung tâm vận hành 6 AI Agent tìm kiếm khách hàng mới, tư vấn 24/7, duyệt hồ sơ, tiếp nhận ảnh Cavet OCR, chăm sóc Zalo và xây dựng cộng đồng vay cavet xe máy, ô tô." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <!-- RBAC Login Overlay (chỉ hiện khi chưa đăng nhập) -->
+  <div class="login-backdrop" id="loginScreen" hidden>
+    <div class="login-card">
+      <div class="login-head">
+        <div class="brand-mark">CA</div>
+        <div>
+          <h1 class="login-title">CavetAI Ops · Đăng nhập Vận hành</h1>
+          <p class="login-sub">Hệ thống 6 AI Agent tìm kiếm KHM vay cavet xe máy &amp; ô tô (RBAC Production)</p>
+        </div>
+      </div>
+
+      <form id="formLogin" class="login-form">
+        <div class="field">
+          <label for="loginUser">Tên đăng nhập</label>
+          <input class="input" id="loginUser" autocomplete="username" required placeholder="admin / covan / sale" />
+        </div>
+        <div class="field">
+          <label for="loginPass">Mật khẩu</label>
+          <input class="input" id="loginPass" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu..." />
+        </div>
+        <div class="login-error" id="loginError" hidden></div>
+        <button type="submit" class="btn btn-primary" id="btnLoginSubmit" style="width:100%;padding:11px">
+          Đăng nhập vào Trung tâm Điều hành
+        </button>
+      </form>
+
+      <div class="login-demo-box">
+        <div class="login-demo-label">Chọn nhanh tài khoản mẫu để trải nghiệm phân quyền (RBAC):</div>
+        <div class="login-role-grid">
+          <button type="button" class="role-pick" data-demo-user="admin" data-demo-pass="Cavet@2026">
+            <strong>Giám đốc / Admin</strong>
+            <span>admin · Toàn quyền cấu hình &amp; duyệt</span>
+          </button>
+          <button type="button" class="role-pick" data-demo-user="covan" data-demo-pass="Covan@2026">
+            <strong>Cố vấn Duyệt</strong>
+            <span>covan · Duyệt Agent 3, ca khó, CRM</span>
+          </button>
+          <button type="button" class="role-pick" data-demo-user="sale" data-demo-pass="Sale@2026">
+            <strong>Sale Hiện Trường</strong>
+            <span>sale · Signal, OCR Zalo, Cộng đồng</span>
+          </button>
+        </div>
+      </div>
+
+      <div style="text-align:center;font-size:12px;color:var(--ink-muted)">
+        <a href="/widget/demo-landing.html" target="_blank" rel="noopener">Mở trang Demo Website Khách hàng (Widget 24/7 không cần đăng nhập) ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Authenticated Application Shell -->
+  <div class="app-shell" id="appShell" hidden>
+    <!-- Sidebar Rail -->
+    <aside class="sidebar" id="sidebar" aria-label="Điều hướng hệ thống">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">CA</div>
+        <div class="brand-text">
+          <div class="brand-name" id="sidebarBrandName">CavetAI Ops</div>
+          <div class="brand-sub">Vận hành KHM Vay Cavet</div>
+        </div>
+        <button class="icon-btn mobile-only" id="btnCloseSidebar" aria-label="Đóng menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-label">Điều hành</div>
+          <button class="nav-item active" data-view="overview" id="nav-overview">
+            <span class="nav-code">00</span>
+            <span class="nav-label">Tổng quan Vận hành</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Đội ngũ 6 AI Agent</div>
+          <button class="nav-item" data-view="signal" id="nav-signal">
+            <span class="nav-code">01</span>
+            <span class="nav-label">Agent Signal (Quét đêm)</span>
+            <span class="nav-badge" id="badge-signal">0</span>
+          </button>
+          <button class="nav-item" data-view="closer" id="nav-closer">
+            <span class="nav-code">02</span>
+            <span class="nav-label">Giám đốc Chốt Đơn</span>
+            <span class="nav-badge urgent" id="badge-closer">0</span>
+          </button>
+          <button class="nav-item" data-view="advisor" id="nav-advisor">
+            <span class="nav-code">03</span>
+            <span class="nav-label">Agent Tư Vấn (Duyệt)</span>
+            <span class="nav-badge warn" id="badge-advisor">0</span>
+          </button>
+          <button class="nav-item" data-view="intake" id="nav-intake">
+            <span class="nav-code">04</span>
+            <span class="nav-label">Agent Tiếp Nhận (Zalo)</span>
+            <span class="nav-badge" id="badge-intake">0</span>
+          </button>
+          <button class="nav-item" data-view="care" id="nav-care">
+            <span class="nav-code">05</span>
+            <span class="nav-label">Agent Chăm Sóc Zalo</span>
+            <span class="nav-badge" id="badge-care">0</span>
+          </button>
+          <button class="nav-item" data-view="community" id="nav-community">
+            <span class="nav-code">06</span>
+            <span class="nav-label">Agent Cộng Đồng</span>
+            <span class="nav-badge" id="badge-community">0</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Dữ liệu &amp; Kết nối</div>
+          <button class="nav-item" data-view="crm" id="nav-crm">
+            <span class="nav-code">CR</span>
+            <span class="nav-label">CRM Hồ Sơ Cavet</span>
+          </button>
+          <button class="nav-item" data-view="settings" id="nav-settings">
+            <span class="nav-code">WH</span>
+            <span class="nav-label">Cấu hình, Định giá &amp; RBAC</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div style="min-width:0">
+            <div class="user-name" id="currentUserName">—</div>
+            <div class="user-role" id="currentUserRole">—</div>
+          </div>
+          <button class="btn-logout" id="btnLogout" title="Đăng xuất">Thoát</button>
+        </div>
+
+        <div class="ai-status-box">
+          <div class="ai-status-row">
+            <span class="status-dot" id="aiModeDot"></span>
+            <span class="ai-status-title" id="aiModeTitle">AI Engine Sẵn sàng</span>
+          </div>
+          <div class="ai-status-meta" id="aiModeMeta">Đang kiểm tra kết nối...</div>
+        </div>
+        <a href="/widget/demo-landing.html" target="_blank" rel="noopener" class="sidebar-link" id="linkDemoWidget">
+          Mở Demo Website Widget 24/7 ↗
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="btnOpenSidebar" aria-label="Mở menu">☰</button>
+          <div>
+            <h1 class="page-title" id="topbarTitle">Tổng quan Hệ thống AI Vận hành</h1>
+            <p class="page-subtitle" id="topbarSubtitle">Toàn bộ luồng tìm kiếm KHM, chốt đơn 24/7, duyệt tư vấn, tiếp nhận OCR và chăm sóc khách vay cavet</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn btn-ghost" id="btnOpenGoogleSheet" href="#" target="_blank" rel="noopener">
+            Mở Google Sheets CRM ↗
+          </a>
+          <button class="btn btn-primary" id="btnSyncSheets">
+            Đồng bộ Google Sheets
+          </button>
+        </div>
+      </header>
+
+      <main class="content-area" id="appView" aria-live="polite">
+        <div class="loading-shell">Đang tải dữ liệu hệ thống CavetAI Ops...</div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="assertive"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

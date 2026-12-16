@@ -1,0 +1,55 @@
+{
+  "name": "CavetAI 02 — Agent 4 Tiep Nhan Nhom Zalo/Telegram + Vision OCR Cavet",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cavet-group-intake-bridge",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "group-webhook",
+      "name": "Nhan Tin Nhan / Anh Cavet Tu Nhom Zalo hoac Telegram",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "notes": "Gan Webhook nay vao Zalo Bot Bridge hoac Telegram Bot Webhook."
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst isTelegram = Boolean(body.message?.chat?.id);\nreturn [{\n  json: {\n    isTelegram,\n    endpoint: isTelegram ? '/api/webhooks/telegram-group' : '/api/webhooks/zalo-group',\n    payload: isTelegram ? body : {\n      secret: $env.ZALO_GROUP_WEBHOOK_SECRET || 'cavet_zalo_group_2026',\n      groupName: body.groupName || 'Zalo Tiep Nhan Ho So',\n      advisorName: body.advisorName || 'Co van Zalo',\n      message: body.message || body.text || '',\n      imageBase64: body.imageBase64 || '',\n      mimeType: body.mimeType || 'image/jpeg',\n      fileName: body.fileName || 'cavet-zalo.jpg'\n    }\n  }\n}];"
+      },
+      "id": "normalize-intake",
+      "name": "Chuan Hoa Du Lieu Nhom Zalo / Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.CAVET_OPS_URL || 'http://cavet-ai-ops:3456') + $json.endpoint}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "forward-agent4",
+      "name": "Day Sang Agent 4 (Vision OCR + Tu Nhap SQLite CRM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 300]
+    }
+  ],
+  "connections": {
+    "Nhan Tin Nhan / Anh Cavet Tu Nhom Zalo hoac Telegram": {
+      "main": [[{ "node": "Chuan Hoa Du Lieu Nhom Zalo / Telegram", "type": "main", "index": 0 }]]
+    },
+    "Chuan Hoa Du Lieu Nhom Zalo / Telegram": {
+      "main": [[{ "node": "Day Sang Agent 4 (Vision OCR + Tu Nhap SQLite CRM)", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Ho_Chi_Minh"
+  }
+}

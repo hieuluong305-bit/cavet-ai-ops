@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: cavet-ai-ops
+    runtime: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /api/health
+    disk:
+      name: cavet-sqlite-disk
+      mountPath: /app/data
+      sizeGB: 2
+    envVars:
+      - key: PORT
+        value: "3456"
+      - key: DATA_DIR
+        value: /app/data
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        value: 1Auw2S1p4H8Dri-_eVolPjxJjCeKgd52XL3lnQrAiff0
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: FB_VERIFY_TOKEN
+        value: cavet_ai_verify_2026
+      - key: FB_PAGE_ACCESS_TOKEN
+        sync: false
+      - key: ZALO_OA_ACCESS_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: N8N_API_KEY
+        generateValue: true

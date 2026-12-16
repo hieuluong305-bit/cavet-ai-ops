@@ -1,0 +1,40 @@
+services:
+  cavet-ai-ops:
+    build: .
+    container_name: cavet-ai-ops
+    restart: unless-stopped
+    ports:
+      - "3456:3456"
+    env_file:
+      - .env
+    environment:
+      - PORT=3456
+      - DATA_DIR=/app/data
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - cavet_sqlite_data:/app/data
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: cavet-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Ho_Chi_Minh
+      - TZ=Asia/Ho_Chi_Minh
+      - CAVET_OPS_URL=http://cavet-ai-ops:3456
+      - N8N_API_KEY=${N8N_API_KEY:-cavet_n8n_ops_2026}
+      - ZALO_OA_ACCESS_TOKEN=${ZALO_OA_ACCESS_TOKEN:-}
+      - ZALO_ZNS_TEMPLATE_D1=${ZALO_ZNS_TEMPLATE_D1:-}
+      - ZALO_ZNS_TEMPLATE_T3=${ZALO_ZNS_TEMPLATE_T3:-}
+      - ZALO_GROUP_WEBHOOK_SECRET=${ZALO_GROUP_WEBHOOK_SECRET:-cavet_zalo_group_2026}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/files/cavet-workflows:ro
+    depends_on:
+      - cavet-ai-ops
+
+volumes:
+  cavet_sqlite_data:
+  n8n_data:
