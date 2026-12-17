@@ -374,12 +374,20 @@
           autoLogs: Array.isArray(parsed.autoLogs) ? parsed.autoLogs : seed.autoLogs,
           followUps: Array.isArray(parsed.followUps) && parsed.followUps.length ? parsed.followUps : seed.followUps,
         };
-        merged.communityPartners = (merged.communityPartners || []).map((p, idx) => ({
-          refCode: p.refCode || ('CTV' + String(101 + idx)),
-          pendingCommission: Number(p.pendingCommission) || 0,
-          paidCommission: Number(p.paidCommission) || 0,
-          ...p,
-        }));
+        merged.communityPartners = (merged.communityPartners || []).map((p, idx) => {
+          const sp = seed.communityPartners.find((s) => s.id === p.id);
+          const hasCustomRef = p.refCode && !/^CTV10[123]$/.test(p.refCode);
+          return {
+            ...p,
+            refCode: hasCustomRef ? p.refCode : (sp?.refCode || p.refCode || ('CTV' + String(101 + idx))),
+            pendingCommission: typeof p.pendingCommission === 'number' && p.pendingCommission > 0 ? p.pendingCommission : (sp?.pendingCommission || 0),
+            paidCommission: typeof p.paidCommission === 'number' && p.paidCommission > 0 ? p.paidCommission : (sp?.paidCommission || 0),
+          };
+        });
+        merged.dossiers = (merged.dossiers || []).map((d) => {
+          const sd = seed.dossiers.find((s) => s.id === d.id);
+          return { ...d, sourceKey: d.sourceKey || sd?.sourceKey || '', refCode: d.refCode || sd?.refCode || '' };
+        });
         return merged;
       }
     } catch {}
