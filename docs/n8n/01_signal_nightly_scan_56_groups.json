@@ -1,0 +1,111 @@
+{
+  "name": "CavetAI 01 — Agent Signal Quet Dem 56 Hoi Nhom (01:00 VN)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 1 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-nightly",
+      "name": "Lich Quet Dem 01:00 (Gio VN)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.CAVET_OPS_URL || 'http://cavet-ai-ops:3456'}}/api/n8n/groups",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-key",
+              "value": "={{$env.N8N_API_KEY || 'cavet_n8n_ops_2026'}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-groups",
+      "name": "Lay Danh Sach 56 Hoi Nhom Dang Bat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loc cac nhom dang bat va tao payload cho nguon Social Listening / Apify / RSS\nconst groups = $input.first().json.groups || [];\nreturn groups.map(g => ({\n  json: {\n    groupId: g.id,\n    groupName: g.name,\n    province: g.province,\n    category: g.category,\n    keywords: ['vay cavet', 'cam dang ky xe', 'can xoay von', 'khong giu xe', 'vay bang cavet']\n  }\n}));"
+      },
+      "id": "prepare-targets",
+      "name": "Chuan Bi Danh Sach Quet Theo Nhom",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.SOCIAL_LISTENING_FEED_URL || 'https://api.apify.com/v2/datasets/YOUR_DATASET_ID/items?clean=true'}}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "fetch-posts",
+      "name": "Doc Bai Dang Moi (Apify / Social Listening)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 300],
+      "notes": "Thay SOCIAL_LISTENING_FEED_URL bang Dataset/API Social Listening hoac Apify Facebook Groups cua ban."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loc nhieu & chuan hoa payload gui ve Agent 1 CavetAI Ops\nconst items = $input.all().map(i => i.json);\nconst loanRegex = /(vay|cầm|xoay vốn|mượn|cavet|cà vẹt|đăng ký xe|không giữ xe)/i;\nconst posts = items\n  .filter(p => loanRegex.test(String(p.text || p.postExcerpt || '')))\n  .slice(0, 30)\n  .map(p => ({\n    groupName: p.groupName || 'Hoi Nhom O To & Vay Tieu Dung',\n    customerName: p.authorName || p.customerName || 'Khach hoi nhom',\n    province: p.province || '',\n    postExcerpt: String(p.text || p.postExcerpt || '').slice(0, 600)\n  }));\nreturn [{ json: { posts } }];"
+      },
+      "id": "filter-signal",
+      "name": "Loc Tu Khoa Vay Cavet & Gom Lo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CAVET_OPS_URL || 'http://cavet-ai-ops:3456'}}/api/webhooks/signal-ingest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "push-agent1",
+      "name": "Day Ve Agent 1 Cham Diem & Soan Tin Chao",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1420, 300]
+    }
+  ],
+  "connections": {
+    "Lich Quet Dem 01:00 (Gio VN)": {
+      "main": [[{ "node": "Lay Danh Sach 56 Hoi Nhom Dang Bat", "type": "main", "index": 0 }]]
+    },
+    "Lay Danh Sach 56 Hoi Nhom Dang Bat": {
+      "main": [[{ "node": "Chuan Bi Danh Sach Quet Theo Nhom", "type": "main", "index": 0 }]]
+    },
+    "Chuan Bi Danh Sach Quet Theo Nhom": {
+      "main": [[{ "node": "Doc Bai Dang Moi (Apify / Social Listening)", "type": "main", "index": 0 }]]
+    },
+    "Doc Bai Dang Moi (Apify / Social Listening)": {
+      "main": [[{ "node": "Loc Tu Khoa Vay Cavet & Gom Lo", "type": "main", "index": 0 }]]
+    },
+    "Loc Tu Khoa Vay Cavet & Gom Lo": {
+      "main": [[{ "node": "Day Ve Agent 1 Cham Diem & Soan Tin Chao", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Ho_Chi_Minh"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "name": "CavetAI 03 — Agent 5 Cham Soc Khach Hang Zalo ZNS (09:00 Hang Ngay)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-care",
+      "name": "Lich Gui CSKH Zalo 09:00 Sang",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.CAVET_OPS_URL || 'http://cavet-ai-ops:3456'}}/api/n8n/care-due",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-key",
+              "value": "={{$env.N8N_API_KEY || 'cavet_n8n_ops_2026'}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-due-care",
+      "name": "Lay Danh Sach Lich Cham Soc Den Han",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [470, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const tasks = $input.first().json.tasks || [];\nreturn tasks.map(t => {\n  const digits = String(t.phone || '').replace(/[^\\d]/g, '');\n  const phone84 = digits.startsWith('0') ? '84' + digits.slice(1) : digits;\n  return {\n    json: {\n      taskId: t.id,\n      phone84,\n      customerName: t.customerName,\n      vehicleModel: t.vehicleModel,\n      milestone: t.milestone,\n      message: t.message,\n      templateId: String(t.milestone || '').includes('T-3') ? ($env.ZALO_ZNS_TEMPLATE_T3 || '') : ($env.ZALO_ZNS_TEMPLATE_D1 || '')\n    }\n  };\n});"
+      },
+      "id": "split-care",
+      "name": "Tach Tung Khach & Chuan Hoa SDT 84",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://business.openapi.zalo.me/message/template",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{$env.ZALO_OA_ACCESS_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ phone: $json.phone84, template_id: $json.templateId, template_data: { customer_name: $json.customerName, vehicle_model: $json.vehicleModel, note: $json.message.slice(0, 160) }, tracking_id: $json.taskId }) }}",
+        "options": {}
+      },
+      "id": "send-zns",
+      "name": "Gui Tin Nhan Zalo ZNS (API Chinh Thuc)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.CAVET_OPS_URL || 'http://cavet-ai-ops:3456') + '/api/n8n/care-done/' + $('Tach Tung Khach & Chuan Hoa SDT 84').item.json.taskId}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-key",
+              "value": "={{$env.N8N_API_KEY || 'cavet_n8n_ops_2026'}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "mark-care-done",
+      "name": "Bao Trang Thai Da Gui Ve CavetAI Ops",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1240, 300]
+    }
+  ],
+  "connections": {
+    "Lich Gui CSKH Zalo 09:00 Sang": {
+      "main": [[{ "node": "Lay Danh Sach Lich Cham Soc Den Han", "type": "main", "index": 0 }]]
+    },
+    "Lay Danh Sach Lich Cham Soc Den Han": {
+      "main": [[{ "node": "Tach Tung Khach & Chuan Hoa SDT 84", "type": "main", "index": 0 }]]
+    },
+    "Tach Tung Khach & Chuan Hoa SDT 84": {
+      "main": [[{ "node": "Gui Tin Nhan Zalo ZNS (API Chinh Thuc)", "type": "main", "index": 0 }]]
+    },
+    "Gui Tin Nhan Zalo ZNS (API Chinh Thuc)": {
+      "main": [[{ "node": "Bao Trang Thai Da Gui Ve CavetAI Ops", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Ho_Chi_Minh"
+  }
+}

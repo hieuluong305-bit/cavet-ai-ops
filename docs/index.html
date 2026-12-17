@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CavetAI Ops — Hệ Thống AI Vận Hành 6 Agent Vay Cavet Xe Máy &amp; Ô Tô</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D6E52'/%3E%3Ctext x='32' y='41' text-anchor='middle' fill='white' font-family='sans-serif' font-size='26' font-weight='700'%3ECA%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Hệ thống 6 AI Agent vận hành tìm kiếm KHM vay cavet xe máy, cavet ô tô: Agent Signal quét đêm 56 hội nhóm, Giám đốc Chốt Đơn 24/7, Agent Tư Vấn duyệt HITL, Agent Tiếp Nhận nhóm Zalo & Vision OCR, Agent Chăm Sóc Zalo, Agent Cộng Đồng & Đối thủ." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Điều hướng hệ thống">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">CA</div>
+        <div class="brand-text">
+          <div class="brand-name" id="sidebarBrandName">CavetAI Finance</div>
+          <div class="brand-sub">Vận hành KHM Vay Cavet</div>
+        </div>
+        <button class="icon-btn mobile-only" id="btnCloseSidebar" aria-label="Đóng menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-label">Điều hành</div>
+          <button class="nav-item active" data-view="overview" id="nav-overview">
+            <span class="nav-code">00</span>
+            <span class="nav-label">Tổng quan Vận hành</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Đội ngũ 6 AI Agent</div>
+          <button class="nav-item" data-view="signal" id="nav-signal">
+            <span class="nav-code">01</span>
+            <span class="nav-label">Agent Signal (Quét đêm)</span>
+            <span class="nav-badge" id="badge-signal">0</span>
+          </button>
+          <button class="nav-item" data-view="closer" id="nav-closer">
+            <span class="nav-code">02</span>
+            <span class="nav-label">Giám đốc Chốt Đơn</span>
+            <span class="nav-badge urgent" id="badge-closer">0</span>
+          </button>
+          <button class="nav-item" data-view="advisor" id="nav-advisor">
+            <span class="nav-code">03</span>
+            <span class="nav-label">Agent Tư Vấn (Duyệt)</span>
+            <span class="nav-badge warn" id="badge-advisor">0</span>
+          </button>
+          <button class="nav-item" data-view="intake" id="nav-intake">
+            <span class="nav-code">04</span>
+            <span class="nav-label">Agent Tiếp Nhận (OCR)</span>
+            <span class="nav-badge" id="badge-intake">0</span>
+          </button>
+          <button class="nav-item" data-view="care" id="nav-care">
+            <span class="nav-code">05</span>
+            <span class="nav-label">Agent Chăm Sóc Zalo</span>
+            <span class="nav-badge" id="badge-care">0</span>
+          </button>
+          <button class="nav-item" data-view="community" id="nav-community">
+            <span class="nav-code">06</span>
+            <span class="nav-label">Agent Cộng Đồng</span>
+            <span class="nav-badge" id="badge-community">0</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Dữ liệu &amp; Quản trị</div>
+          <button class="nav-item" data-view="crm" id="nav-crm">
+            <span class="nav-code">CR</span>
+            <span class="nav-label">CRM Hồ Sơ Cavet</span>
+          </button>
+          <button class="nav-item" data-view="settings" id="nav-settings">
+            <span class="nav-code">QT</span>
+            <span class="nav-label">Định giá, Chi nhánh &amp; n8n</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="ai-status-box">
+          <div style="font-size:11px;color:var(--rail-muted);margin-bottom:6px">Vai trò thao tác (Phân quyền RBAC):</div>
+          <select id="roleSelect" class="select" style="background:#101d19;color:#fff;border-color:rgba(255,255,255,0.18);padding:6px 8px;font-size:12px">
+            <option value="admin">Giám đốc / Admin (Toàn quyền)</option>
+            <option value="advisor">Cố vấn Duyệt (Duyệt &amp; CRM)</option>
+            <option value="sale">Sale Hiện Trường (Không tự duyệt)</option>
+          </select>
+          <div class="ai-status-meta" id="roleMeta" style="margin-top:6px">Lương Minh Hiếu · Toàn quyền</div>
+        </div>
+        <a href="https://docs.google.com/spreadsheets/d/1Auw2S1p4H8Dri-_eVolPjxJjCeKgd52XL3lnQrAiff0/edit" target="_blank" rel="noopener" class="sidebar-link">
+          Mở Google Sheets CRM 6 Tab ↗
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="btnOpenSidebar" aria-label="Mở menu">☰</button>
+          <div>
+            <h1 class="page-title" id="topbarTitle">Tổng quan Hệ thống AI Vận hành</h1>
+            <p class="page-subtitle" id="topbarSubtitle">Toàn bộ luồng 6 AI Agent tìm kiếm KHM, chốt đơn 24/7, duyệt tư vấn, tiếp nhận OCR &amp; chăm sóc Zalo</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="btnExportCsv" type="button">Xuất CSV CRM</button>
+          <a class="btn btn-primary" href="https://docs.google.com/spreadsheets/d/1Auw2S1p4H8Dri-_eVolPjxJjCeKgd52XL3lnQrAiff0/edit" target="_blank" rel="noopener">
+            Mở Google Sheets CRM ↗
+          </a>
+        </div>
+      </header>
+
+      <main class="content-area" id="appView" aria-live="polite"></main>
+    </div>
+  </div>
+
+  <!-- Floating 24/7 Website Chat Widget Live Demo -->
+  <div class="fw-wrap">
+    <div class="fw-panel" id="fwPanel" hidden role="dialog" aria-label="Tư vấn Vay Cavet 24/7">
+      <div class="fw-head">
+        <div>
+          <div style="font-weight:700;font-size:13.5px">CavetAI · Giám đốc Chốt Đơn 24/7</div>
+          <div style="font-size:11px;color:#93aba2">Vay cavet xe máy &amp; ô tô · Chỉ giữ cavet, không giữ xe</div>
+        </div>
+        <button id="fwClose" type="button" class="btn-logout" aria-label="Đóng">✕</button>
+      </div>
+      <div class="fw-msgs" id="fwMsgs"></div>
+      <div style="padding:8px 12px;border-top:1px solid var(--border-hairline);display:flex;flex-wrap:wrap;gap:6px;background:#fff">
+        <button type="button" class="chip-btn" data-fwq="Honda SH 150i 2022 chính chủ vay 35tr có giữ xe không?">Định giá SH 150i</button>
+        <button type="button" class="chip-btn" data-fwq="Số mình 0918223344 ở Tân Bình HCM, chiều nay 15h chạy xe qua được không?">Chốt SĐT &amp; Hẹn</button>
+        <button type="button" class="chip-btn" data-fwq="Xe Mazda 3 đang trả góp ngân hàng có cavet photo vay thêm 150tr được không? SĐT 0977889900">Câu khó: Thế chấp bank</button>
+      </div>
+      <form id="fwForm" style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border-hairline);background:#fff">
+        <input id="fwInput" class="input" placeholder="Nhập dòng xe, số tiền cần vay..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
+      </form>
+    </div>
+    <button id="fwLauncher" type="button" class="fw-launcher">
+      <span class="status-dot"></span>
+      <span>Tư vấn Vay Cavet 24/7</span>
+    </button>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="assertive"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
