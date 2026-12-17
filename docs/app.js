@@ -2989,6 +2989,7 @@
     }
   }, 1000);
 
+  save();
   renderAll();
   loadNightlyCronFeed();
 })();
