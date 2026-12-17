@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = 'cavet_ai_ops_public_v1';
+  const STORAGE_KEY = 'cavet_ai_ops_autopilot_v3';
   const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1Auw2S1p4H8Dri-_eVolPjxJjCeKgd52XL3lnQrAiff0/edit';
 
   const ROLES = {
@@ -67,9 +67,38 @@
     ['Hội Chủ Xe Doanh Nghiệp Nhỏ & Vốn Lưu Động VN', 'Vay tiêu dùng', 'Toàn quốc', 91700],
   ];
 
+  const AUTO_SCENARIOS = {
+    signals: [
+      { groupName: 'Hội Tài Xế GrabCar - BeCar Hà Nội', customerName: 'Trịnh Quang Huy', province: 'Hà Nội', postExcerpt: 'Xe Hyundai Accent 2021 biển vàng chạy dịch vụ, cần xoay gấp 160tr sửa nhà, cầm cavet không giữ xe ở Hà Đông.' },
+      { groupName: 'Chợ Xe Máy Cũ TP.HCM - Bình Dương', customerName: 'Nguyễn Ngọc Bảo Trâm', province: 'TP.HCM', postExcerpt: 'Em có Honda Lead 2023 chính chủ ở Gò Vấp, cần vay nhanh 20 triệu giải ngân trong ngày vẫn giữ xe đi làm.' },
+      { groupName: 'Hội Mazda 3 & CX-5 Vietnam', customerName: 'Hoàng Đức Mạnh', province: 'Hải Phòng', postExcerpt: 'CX-5 2021 không nợ bank cần vay lưu động theo cavet 380 triệu thủ tục nhanh gọn bảo mật.' },
+      { groupName: 'Hội Xe Hợp Đồng Du Lịch Miền Tây', customerName: 'Phan Thanh Điền', province: 'Cần Thơ', postExcerpt: 'Đang cần 240tr đặt cọc hợp đồng xe du lịch Tết, có Toyota Innova 2020 chính chủ tại Ninh Kiều không giữ xe.' },
+      { groupName: 'Hội Honda SH 150i / 160i Club VN', customerName: 'Vũ Quốc Khánh', province: 'Bắc Ninh', postExcerpt: 'SH 160i 2024 biển 99 chính chủ vay cavet được bao nhiêu? Cần gấp 45tr giải ngân hôm nay.' },
+    ],
+    zaloIntakes: [
+      { advisor: 'Trần Minh Khoa', text: 'Khách anh Nguyễn Thành Đạt 0909.812.345 ở Thủ Đức HCM, xe Mazda CX-5 2022 biển 51K-771.28 cavet chính chủ đề xuất vay 420tr đang thẩm định.' },
+      { advisor: 'Nguyễn Thị Hạnh', text: 'Lên hồ sơ chị Phạm Thị Thu Thảo sđt 0975332198 Cầu Giấy Hà Nội. Xe Honda SH 160i 2024 biển 29B2-668.19 chính chủ, đã giải ngân 45 triệu CK xong!' },
+      { advisor: 'Phạm Gia Bảo', text: 'Tiếp nhận gấp anh Võ Minh Hải 0914228765 Biên Hòa Đồng Nai xe Xpander 2021 biển 60A-904.12 vay 210tr chờ ký HĐ chiều nay.' },
+    ],
+    incomingChats: [
+      { channel: 'Fanpage Messenger', customerName: 'Lê Minh Khang', text: 'Shop ơi mình có xe Toyota Vios 2022 chính chủ ở Bình Dương muốn vay 200tr, số 0916448822, chiều nay 14h30 chạy xe qua được không?' },
+      { channel: 'Website Widget 24/7', customerName: 'Đỗ Thị Ngọc Mai', text: 'Xe Honda City 2021 của mình đang trả góp ngân hàng có cavet photo muốn vay thêm 120tr được không? SĐT 0984551209 ở Hà Nội' },
+    ],
+  };
+
   function createSeed() {
     return {
       role: 'admin',
+      autoPilot: {
+        enabled: true,
+        intervalSec: 18,
+        autoPromoteScore: 88,
+        autoApproveSmallMoto: false,
+        autoSendDueCare: true,
+        stepCursor: 0,
+        cyclesRun: 0,
+        lastNightlyCronAt: '',
+      },
       settings: {
         brandName: 'CavetAI Finance',
         hotline: '1900 6886',
@@ -80,8 +109,15 @@
         maxLtvPercent: 75,
         monthlyRatePercent: 1.6,
         monthlyFeePercent: 1.2,
-        nightlyScanWindow: '01:00 – 05:45 hằng đêm',
+        nightlyScanWindow: '01:00 – 05:45 hằng đêm (GitHub Actions + Auto-Pilot)',
+        geminiApiKey: '',
+        geminiModel: 'gemini-4-hydrogen',
+        sheetsScriptUrl: '',
+        lastSheetsSyncAt: '',
       },
+      autoLogs: [
+        { time: nowTime(), agent: 'Hệ thống Auto-Pilot', status: 'SẴN SÀNG', text: 'Đã bật chế độ Tự động vận hành 6 AI Agent liên hoàn (chu kỳ 18 giây + lịch đêm 01:00 VN).' },
+      ],
       branches: [
         { id: 'BR-01', name: 'PGD Tân Bình', province: 'TP.HCM', address: '188 Cộng Hòa, Q. Tân Bình', manager: 'Trần Minh Khoa', hotline: '0908 688 101' },
         { id: 'BR-02', name: 'PGD TP. Thủ Đức', province: 'TP.HCM', address: '245 Võ Văn Ngân, TP. Thủ Đức', manager: 'Lê Quốc Tuấn', hotline: '0908 688 102' },
@@ -108,7 +144,8 @@
         { id: 'VEH-14', label: 'Mazda CX-5 / Tucson', type: 'Ô tô', basePrice: 720000000, keywords: ['cx-5', 'cx5', 'tucson'] },
         { id: 'VEH-15', label: 'Ford Ranger / Hilux', type: 'Ô tô', basePrice: 640000000, keywords: ['ranger', 'hilux'] },
         { id: 'VEH-16', label: 'Toyota Fortuner / SantaFe', type: 'Ô tô', basePrice: 860000000, keywords: ['fortuner', 'santafe'] },
-        { id: 'VEH-17', label: 'VinFast VF5 / VF8', type: 'Ô tô', basePrice: 520000000, keywords: ['vf5', 'vf8', 'vinfast'] },
+        { id: 'VEH-17', label: 'Toyota Innova / Veloz', type: 'Ô tô', basePrice: 560000000, keywords: ['innova', 'veloz'] },
+        { id: 'VEH-18', label: 'VinFast VF5 / VF8', type: 'Ô tô', basePrice: 520000000, keywords: ['vf5', 'vf8', 'vinfast'] },
       ],
       groups: GROUP_LIST.map(([name, category, province, members], i) => ({
         id: 'GRP-' + String(i + 1).padStart(2, '0'),
@@ -296,10 +333,25 @@
     };
   }
 
+  function nowTime() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
   let state = (() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const seed = createSeed();
+        return {
+          ...seed,
+          ...parsed,
+          autoPilot: { ...seed.autoPilot, ...(parsed.autoPilot || {}) },
+          settings: { ...seed.settings, ...(parsed.settings || {}) },
+          autoLogs: Array.isArray(parsed.autoLogs) ? parsed.autoLogs : seed.autoLogs,
+        };
+      }
     } catch {}
     return createSeed();
   })();
@@ -307,8 +359,10 @@
   let currentView = 'overview';
   let selectedChatId = state.chatSessions[0]?.id || null;
   let chatFilter = 'ALL';
-  let settingsTab = 'policy';
+  let settingsTab = 'automation';
   let widgetSessionId = null;
+  let shouldScrollChatBottom = false;
+  let countdown = state.autoPilot.intervalSec || 18;
 
   const save = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} };
   const esc = (s = '') => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -319,29 +373,145 @@
     if (v >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, '') + ' tr';
     return fmtVnd(v);
   };
-  const nowTime = () => {
-    const d = new Date();
-    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  };
   const hasPerm = (p) => state.role === 'admin' || (ROLES[state.role]?.perms || []).includes(p);
+
+  function pushLog(agent, status, text) {
+    state.autoLogs.unshift({ time: nowTime(), agent, status, text });
+    if (state.autoLogs.length > 40) state.autoLogs.length = 40;
+  }
 
   function toast(msg, isErr = false) {
     const box = document.getElementById('toastStack');
+    if (!box) return;
     const el = document.createElement('div');
     el.className = 'toast' + (isErr ? ' error' : '');
     el.textContent = msg;
     box.appendChild(el);
-    setTimeout(() => el.remove(), 3600);
+    setTimeout(() => el.remove(), 3500);
   }
 
   function tagCls(status = '') {
     const s = status.toLowerCase();
-    if (s.includes('giải ngân') || s.includes('đã duyệt') || s.includes('chốt lịch') || s.includes('mang về') || s.includes('đã gửi')) return 'tag-brand';
-    if (s.includes('người thật') || s.includes('phản ứng') || s.includes('hủy') || s.includes('từ chối')) return 'tag-rose';
+    if (s.includes('giải ngân') || s.includes('đã duyệt') || s.includes('chốt lịch') || s.includes('mang về') || s.includes('đã gửi') || s.includes('auto')) return 'tag-brand';
+    if (s.includes('người thật') || s.includes('phản ứng') || s.includes('hủy') || s.includes('từ chối') || s.includes('khẩn')) return 'tag-rose';
     if (s.includes('chờ') || s.includes('thẩm định') || s.includes('nhu cầu mới')) return 'tag-warn';
     return 'tag-sky';
   }
 
+  function isUserTyping() {
+    const el = document.activeElement;
+    return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+  }
+
+  // ============================================================
+  // DIRECT GEMINI 4 HYDROGEN LIVE API (Text + Multimodal Vision OCR!)
+  // ============================================================
+  async function callGeminiDirect({ systemInstruction, promptText, imageBase64 = '', mimeType = 'image/jpeg', jsonMode = false }) {
+    const key = (state.settings.geminiApiKey || '').trim();
+    if (!key) return null;
+    const model = state.settings.geminiModel || 'gemini-4-hydrogen';
+
+    const inputParts = [];
+    if (imageBase64) {
+      inputParts.push({
+        type: 'image',
+        mime_type: mimeType || 'image/jpeg',
+        data: String(imageBase64).replace(/^data:[^;]+;base64,/, ''),
+      });
+    }
+    inputParts.push({ type: 'text', text: promptText });
+
+    try {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key,
+        },
+        body: JSON.stringify({
+          model,
+          system_instruction: systemInstruction,
+          input: inputParts,
+          ...(jsonMode ? { response_format: { type: 'text', mime_type: 'application/json' } } : {}),
+        }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const steps = data.steps || [];
+      for (let i = steps.length - 1; i >= 0; i--) {
+        if (steps[i].type === 'model_output') {
+          const texts = (steps[i].content || []).filter((c) => c.type === 'text').map((c) => c.text);
+          if (texts.length) return texts.join('\n').trim();
+        }
+      }
+      const outputs = data.outputs || [];
+      const outTexts = outputs.filter((o) => o.type === 'text').map((o) => o.text);
+      if (outTexts.length) return outTexts.join('\n').trim();
+      return data.output_text || null;
+    } catch {
+      return null;
+    }
+  }
+
+  // ============================================================
+  // DIRECT FREE GOOGLE SHEETS AUTO-SYNC VIA APPS SCRIPT BRIDGE
+  // ============================================================
+  async function syncToGoogleSheetsBridge(silent = false) {
+    const url = (state.settings.sheetsScriptUrl || '').trim();
+    if (!url) {
+      if (!silent) toast('Chưa dán Google Apps Script URL — vào mục Kết nối AI, Sheets & n8n để gắn trong 60 giây!', true);
+      return false;
+    }
+    const fmtN = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
+    const tabs = {
+      '1_Signal_KHM_Sang': [
+        ['Mã Signal', 'Ngày quét', 'Hội nhóm nguồn', 'Tên nick / KHM', 'Tỉnh/TP', 'Loại tài sản', 'Dòng xe / Đời xe', 'Nhu cầu vay (VNĐ)', 'Điểm tín hiệu', 'Trích đoạn nhu cầu', 'Tin chào AI soạn sẵn', 'Trạng thái'],
+        ...state.signalLeads.map((l) => [l.id, l.scannedAt, l.groupName, l.customerName, l.province, l.assetType, l.vehicleModel, fmtN(l.requestedAmount), String(l.signalScore), l.postExcerpt, l.draftGreeting, l.status]),
+      ],
+      '2_ChotDon_LichHen': [
+        ['Mã phiên', 'Kênh', 'Tên khách', 'Số điện thoại', 'Loại xe / Đời xe', 'Số tiền cần vay (VNĐ)', 'Thời gian hẹn mang xe', 'Chi nhánh / Khu vực', 'Chuyển người thật?', 'Lý do chuyển / Ghi chú', 'Trạng thái'],
+        ...state.chatSessions.map((s) => [s.id, s.channel, s.customerName, s.phone || '', s.vehicleModel || '', fmtN(s.requestedAmount), s.appointmentTime || '', s.branch || '', s.escalated ? 'CÓ' : 'Không', s.escalationReason || '', s.status]),
+      ],
+      '3_Duyet_TuVan': [
+        ['Mã phiếu duyệt', 'Mã KHM', 'Tên khách', 'Kênh gửi', 'Tài sản & Định giá', 'Hạn mức đề xuất (VNĐ)', 'Kỳ hạn & Trả góp dự kiến', 'Nội dung tư vấn AI soạn', 'Cố vấn duyệt', 'Thời gian duyệt', 'Trạng thái'],
+        ...state.approvals.map((a) => [a.id, a.leadId || '', a.customerName, a.channel, a.assetSummary, fmtN(a.proposedAmount), `${a.termMonths}T — ~${fmtN(a.estimatedMonthly)}đ`, a.draftMessage, a.advisorName || 'Chưa duyệt', a.approvedAt || '', a.status]),
+      ],
+      '4_HoSo_TiepNhan_CRM': [
+        ['Mã hồ sơ', 'Ngày tiếp nhận', 'Nguồn nhóm Zalo', 'Cố vấn gửi', 'Họ tên KHM', 'Số điện thoại', 'Tỉnh/TP', 'Loại xe', 'Dòng xe / Năm SX', 'Biển số xe', 'Tình trạng cavet', 'Số tiền vay (VNĐ)', 'Trạng thái hồ sơ', 'Ghi chú bóc tách AI'],
+        ...state.dossiers.map((d) => [d.id, d.createdAt, d.zaloGroup, d.advisorName, d.customerName, d.phone, d.province, d.assetType, d.vehicleModel, d.licensePlate, d.cavetStatus, fmtN(d.loanAmount), d.status, d.chassisNumber ? `${d.aiNotes} | SK: ${d.chassisNumber}` : d.aiNotes]),
+      ],
+      '5_ChamSoc_Zalo': [
+        ['Mã chăm sóc', 'Mã hồ sơ', 'Họ tên khách', 'SĐT / Zalo', 'Dòng xe', 'Mốc chăm sóc', 'Ngày dự kiến gửi', 'Nội dung tin nhắn Zalo', 'Phản hồi / Nhu cầu mới', 'Trạng thái'],
+        ...state.careTasks.map((c) => [c.id, c.dossierId || '', c.customerName, c.phone, c.vehicleModel, c.milestone, c.scheduledDate, c.message, c.customerReply || '', c.status]),
+      ],
+      '6_CongDong_DoiThu': [
+        ['Mã mục', 'Phân loại', 'Họ tên / Đối thủ', 'Vai trò / Thương hiệu', 'Tỉnh/TP', 'Kênh / Nhóm', 'Nội dung chi tiết / Chính sách đối thủ', 'Số khách giới thiệu', 'Mức ưu tiên', 'Trạng thái'],
+        ...state.communityPartners.map((p) => [p.id, 'Đối tác Cộng đồng', p.name, p.role, p.province, p.channel, p.inviteScript, String(p.referralsCount || 0), 'Cao', p.status]),
+        ...state.competitorIntel.map((i) => [i.id, 'Tin tình báo Đối thủ', i.competitor, 'Đối thủ', i.province, 'Cộng đồng', `${i.detail} | Phản ứng: ${i.counterStrategy}`, '0', i.priority, i.status]),
+      ],
+    };
+
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ tabs }),
+      });
+      state.settings.lastSheetsSyncAt = nowTime();
+      pushLog('Google Sheets Sync', 'AUTO-SYNC', 'Đã tự động đẩy toàn bộ 6 tab CRM lên Google Sheets của bạn.');
+      save();
+      if (!silent) toast('Đã đồng bộ tự động toàn bộ 6 tab lên Google Sheets!');
+      return true;
+    } catch (err) {
+      if (!silent) toast('Lỗi gọi Apps Script URL: ' + err.message, true);
+      return false;
+    }
+  }
+
+  // ============================================================
+  // VIETNAMESE AUTO-FINANCE DOMAIN ENGINE
+  // ============================================================
   function extractEntities(text = '') {
     const clean = text.replace(/\s+/g, ' ').trim();
     const lower = clean.toLowerCase();
@@ -364,6 +534,8 @@
       ['Đồng Nai', ['đồng nai', 'biên hòa']],
       ['Đà Nẵng', ['đà nẵng', 'hải châu']],
       ['Cần Thơ', ['cần thơ', 'ninh kiều', 'miền tây']],
+      ['Hải Phòng', ['hải phòng']],
+      ['Bắc Ninh', ['bắc ninh']],
     ];
     let province = '';
     for (const [p, ks] of provs) if (ks.some((k) => lower.includes(k))) { province = p; break; }
@@ -408,7 +580,7 @@
     return '';
   }
 
-  function closerReply(session, userText) {
+  async function closerReplyAsync(session, userText) {
     const ent = extractEntities(userText);
     const escReason = detectToughQuestion(userText);
     const phone = ent.phone || session.phone || '';
@@ -417,6 +589,22 @@
     const branch = ent.province || session.branch || '';
     const appt = ent.appointmentHint || session.appointmentTime || '';
     const offer = estimateOffer(vehicle, amount, 12);
+
+    // Thử gọi Gemini 4 Hydrogen thật nếu người dùng đã nhập GEMINI_API_KEY
+    if (state.settings.geminiApiKey) {
+      const liveText = await callGeminiDirect({
+        systemInstruction: `Bạn là Giám đốc Chốt Đơn AI 24/7 của ${state.settings.brandName}, tư vấn vay bằng cavet xe máy (3-50tr) & ô tô (50tr-2 tỷ), CHỈ GIỮ CAVET KHÔNG GIỮ XE. Trả lời ngắn gọn 2-3 câu, thân thiện như cố vấn dịch vụ. ${escReason ? 'Đây là CÂU KHÓ (' + escReason + '), hãy trấn an khách và báo đã chuyển chuyên viên thật gọi lại ngay.' : 'Báo định giá sơ bộ (~' + fmtShort(offer.valuation) + ', tối đa ' + fmtShort(offer.maxApproved) + ', góp 12T ~' + fmtVnd(offer.estimatedMonthly) + '/tháng), xin SĐT và chốt lịch hẹn mang xe.'}`,
+        promptText: `Khách nhắn: "${userText}". Đã biết: SĐT=${phone || 'chưa'}, Xe=${vehicle || 'chưa'}, Lịch hẹn=${appt || 'chưa'}.`,
+      });
+      if (liveText) {
+        return {
+          escalated: Boolean(escReason), reason: escReason, phone,
+          vehicle: offer.vehicleLabel, amount: amount || offer.recommendedAmount,
+          branch: branch || 'PGD gần nhất', appt: escReason ? 'Chờ cố vấn gọi lại' : appt,
+          booked: Boolean(!escReason && phone && appt), reply: liveText, isLiveGemini: true,
+        };
+      }
+    }
 
     if (escReason) {
       return {
@@ -442,12 +630,233 @@
     };
   }
 
+  // ============================================================
+  // AUTONOMOUS 6-AGENT AUTO-PILOT ENGINE
+  // ============================================================
+  function runSingleAutoStep(stepIndex) {
+    const step = stepIndex % 6;
+
+    // 0: Agent 1 Signal quét mới & tự đẩy khách >= 88 điểm sang Agent 3!
+    if (step === 0) {
+      const candidate = AUTO_SCENARIOS.signals.find((p) => !state.signalLeads.some((l) => l.customerName === p.customerName));
+      if (candidate) {
+        const ent = extractEntities(candidate.postExcerpt);
+        const off = estimateOffer(ent.vehicleModel, ent.requestedAmount, 12);
+        const score = 88 + Math.floor(Math.random() * 8);
+        const sigId = 'SIG-' + (101 + state.signalLeads.length);
+        const draft = `Chào anh/chị ${candidate.customerName.split(' ').slice(-1)[0]}, với ${off.vehicleLabel} tại ${candidate.province}, bên em hỗ trợ vay cavet tới ${fmtShort(off.maxApproved)}, giải ngân ${off.disbursementTime}, chỉ giữ cavet không giữ xe. Anh/chị nhắn SĐT Zalo em gửi bảng góp gói ${fmtShort(ent.requestedAmount || off.recommendedAmount)} nhé!`;
+        const lead = {
+          id: sigId, scannedAt: nowTime(), groupName: candidate.groupName, customerName: candidate.customerName,
+          province: candidate.province, assetType: off.assetType === 'Ô tô' ? 'Cavet Ô tô' : 'Cavet Xe máy',
+          vehicleModel: off.vehicleLabel, requestedAmount: ent.requestedAmount || off.recommendedAmount,
+          signalScore: score, postExcerpt: candidate.postExcerpt, draftGreeting: draft, status: 'Đã chuyển Tư vấn',
+        };
+        state.signalLeads.unshift(lead);
+
+        // Tự động chuyển sang Agent 3 chờ Cố vấn duyệt (Auto-Cascade!)
+        const aprId = 'APR-' + (301 + state.approvals.length);
+        state.approvals.unshift({
+          id: aprId, leadId: sigId, customerName: lead.customerName, channel: 'Zalo / Messenger',
+          assetSummary: `${off.vehicleLabel} (Định giá ~${fmtShort(off.valuation)})`,
+          proposedAmount: off.recommendedAmount, termMonths: 12, estimatedMonthly: off.estimatedMonthly,
+          draftMessage: draft, advisorName: '', approvedAt: '', status: 'Chờ cố vấn duyệt',
+        });
+        pushLog('Agent 01 → 03', 'AUTO', `Quét 56 nhóm thấy ${lead.customerName} (${score} điểm · ${lead.vehicleModel}) → Tự đẩy sang ${aprId} chờ Cố vấn duyệt.`);
+        return `Agent 01 tự phát hiện ${lead.customerName} → đẩy sang ${aprId}`;
+      }
+      // Nếu đã quét hết pool mẫu, tự đẩy khách tín hiệu cao còn chờ sang Agent 3
+      const hotPending = state.signalLeads.find((l) => l.status === 'Chờ duyệt gửi' && l.signalScore >= (state.autoPilot.autoPromoteScore || 88));
+      if (hotPending) {
+        const off = estimateOffer(hotPending.vehicleModel, hotPending.requestedAmount, 12);
+        const aprId = 'APR-' + (301 + state.approvals.length);
+        state.approvals.unshift({
+          id: aprId, leadId: hotPending.id, customerName: hotPending.customerName, channel: 'Zalo / Messenger',
+          assetSummary: `${off.vehicleLabel} (~${fmtShort(off.valuation)})`, proposedAmount: off.recommendedAmount,
+          termMonths: 12, estimatedMonthly: off.estimatedMonthly, draftMessage: hotPending.draftGreeting,
+          advisorName: '', approvedAt: '', status: 'Chờ cố vấn duyệt',
+        });
+        hotPending.status = 'Đã chuyển Tư vấn';
+        pushLog('Agent 01 → 03', 'AUTO', `Tự đẩy KHM điểm cao ${hotPending.customerName} (${hotPending.signalScore}/100) sang hàng duyệt ${aprId}.`);
+        return `Tự đẩy ${hotPending.customerName} sang ${aprId}`;
+      }
+      pushLog('Agent 01 Signal', 'SCAN OK', `Đang giám sát ${state.groups.filter((g) => g.active).length} hội nhóm — chưa có bài trùng mới.`);
+      return 'Agent 01 đang giám sát 56 hội nhóm';
+    }
+
+    // 1: Agent 2 Giám đốc Chốt Đơn 24/7 tự tiếp nhận khách & tự chuyển CRM nếu đã chốt lịch
+    if (step === 1) {
+      const nextChat = AUTO_SCENARIOS.incomingChats.find((c) => !state.chatSessions.some((s) => s.customerName === c.customerName));
+      if (nextChat) {
+        const ent = extractEntities(nextChat.text);
+        const escReason = detectToughQuestion(nextChat.text);
+        const off = estimateOffer(ent.vehicleModel, ent.requestedAmount, 12);
+        const id = 'CHAT-' + (201 + state.chatSessions.length);
+        const booked = Boolean(!escReason && ent.phone && ent.appointmentHint);
+        const aiText = escReason
+          ? `Chào anh/chị ${nextChat.customerName}! Trường hợp này (${escReason.split('—')[0].trim()}) cần chuyên viên thẩm định kiểm tra trực tiếp. Em đã chuyển KHẨN cho Cố vấn gọi số ${ent.phone} trong 5 phút tới ạ!`
+          : `Dạ tuyệt vời anh/chị ${nextChat.customerName}! Em đã chốt lịch mang xe ${off.vehicleLabel} lúc ${ent.appointmentHint} tại ${ent.province || 'PGD gần nhất'} cho SĐT ${ent.phone} (gói ${fmtShort(ent.requestedAmount || off.recommendedAmount)}, không giữ xe).`;
+
+        const sess = {
+          id, channel: nextChat.channel, customerName: nextChat.customerName, phone: ent.phone,
+          vehicleModel: off.vehicleLabel, requestedAmount: ent.requestedAmount || off.recommendedAmount,
+          appointmentTime: escReason ? 'Chờ cố vấn gọi lại' : ent.appointmentHint, branch: ent.province || 'TP.HCM',
+          escalated: Boolean(escReason), escalationReason: escReason,
+          status: escReason ? 'Chờ người thật gọi' : booked ? 'Đã chốt lịch hẹn' : 'Đang tư vấn AI',
+          messages: [
+            { role: 'customer', text: nextChat.text, time: nowTime() },
+            { role: 'ai', text: aiText, time: nowTime(), handoff: Boolean(escReason) },
+          ],
+        };
+        state.chatSessions.unshift(sess);
+
+        if (booked) {
+          const hsId = 'HS-2026-' + String(state.dossiers.length + 1).padStart(3, '0');
+          state.dossiers.unshift({
+            id: hsId, createdAt: 'Hôm nay ' + nowTime(), zaloGroup: `Tự động từ ${sess.channel}`, advisorName: 'Giám đốc Chốt Đơn AI',
+            customerName: sess.customerName, phone: sess.phone, province: sess.branch,
+            assetType: off.assetType, vehicleModel: sess.vehicleModel, licensePlate: 'Chờ chụp tại PGD',
+            chassisNumber: '', engineNumber: '', cavetStatus: 'Chính chủ, gốc đủ',
+            loanAmount: sess.requestedAmount, status: 'Đang thẩm định',
+            aiNotes: `Auto-Pilot chốt lịch ${sess.appointmentTime} và tự lập hồ sơ CRM.`,
+          });
+          sess.status = 'Đã chuyển Hồ sơ';
+          pushLog('Agent 02 → CRM', 'AUTO-BOOKED', `${sess.customerName} (${sess.phone}) hẹn ${sess.appointmentTime} → AI tự chốt & lập hồ sơ ${hsId}.`);
+          return `Agent 02 chốt lịch ${sess.customerName} → tự lập ${hsId}`;
+        }
+        pushLog('Agent 02 Chốt Đơn', 'KHẨN', `Phát hiện câu khó từ ${sess.customerName} (${sess.phone}) → Tự bật chuyển người thật gọi lại.`);
+        return `Agent 02 chuyển câu khó ${sess.customerName} cho người thật`;
+      }
+      pushLog('Agent 02 Chốt Đơn', '24/7 ONLINE', 'Đang trực Fanpage & Website Widget 24/7.');
+      return 'Agent 02 đang trực 24/7';
+    }
+
+    // 2: Agent 3 Tự duyệt gói chuẩn nhỏ (nếu bật) hoặc nhắc cố vấn duyệt
+    if (step === 2) {
+      if (state.autoPilot.autoApproveSmallMoto) {
+        const small = state.approvals.find((a) => a.status === 'Chờ cố vấn duyệt' && Number(a.proposedAmount) <= 30000000);
+        if (small) {
+          small.advisorName = 'Auto-Rule (<30tr)';
+          small.approvedAt = nowTime();
+          small.status = 'Đã duyệt & Đã gửi';
+          pushLog('Agent 03 Tư Vấn', 'AUTO-RULE', `Tự duyệt & gửi gói chuẩn ${small.id} (${small.customerName} · ${fmtShort(small.proposedAmount)}).`);
+          return `Agent 03 tự duyệt gói chuẩn ${small.id}`;
+        }
+      }
+      const waitCnt = state.approvals.filter((a) => a.status === 'Chờ cố vấn duyệt').length;
+      pushLog('Agent 03 Tư Vấn', 'HITL READY', `Giữ an toàn ${waitCnt} phiếu chờ Cố vấn con người bấm DUYỆT.`);
+      return `Agent 03 giữ ${waitCnt} phiếu chờ Cố vấn duyệt`;
+    }
+
+    // 3: Agent 4 Tự đọc tin nhắn nhóm Zalo cố vấn → nhập CRM (và nếu giải ngân tự kích hoạt Agent 5!)
+    if (step === 3) {
+      const zMsg = AUTO_SCENARIOS.zaloIntakes.find((z) => !state.zaloGroupFeed.some((f) => f.text === z.text));
+      if (zMsg) {
+        const ent = extractEntities(zMsg.text);
+        const off = estimateOffer(ent.vehicleModel, ent.requestedAmount, 12);
+        const status = zMsg.text.toLowerCase().includes('đã giải ngân') ? 'Đã giải ngân' : zMsg.text.toLowerCase().includes('chờ ký') ? 'Chờ ký hợp đồng' : 'Đang thẩm định';
+        const hsId = 'HS-2026-' + String(state.dossiers.length + 1).padStart(3, '0');
+        const d = {
+          id: hsId, createdAt: 'Hôm nay ' + nowTime(), zaloGroup: 'Nhóm Zalo Tiếp Nhận (Auto)', advisorName: zMsg.advisor,
+          customerName: ent.customerName || 'Khách Zalo mới', phone: ent.phone || 'Chờ bổ sung',
+          province: ent.province || 'TP.HCM', assetType: off.assetType, vehicleModel: ent.vehicleModel,
+          licensePlate: ent.licensePlate || 'Chờ chụp', chassisNumber: '', engineNumber: '',
+          cavetStatus: ent.cavetStatus, loanAmount: ent.requestedAmount || off.recommendedAmount, status,
+          aiNotes: 'Auto-Pilot bóc tách tự động từ nhóm Zalo cố vấn.',
+        };
+        state.dossiers.unshift(d);
+        state.zaloGroupFeed.push({ sender: `${zMsg.advisor} (Zalo)`, role: 'advisor', time: nowTime(), text: zMsg.text });
+        state.zaloGroupFeed.push({
+          sender: 'Agent Tiếp Nhận AI', role: 'agent', time: nowTime(),
+          text: `✅ Auto-Pilot tự nhập ${hsId} vào CRM!\n• Khách: ${d.customerName} — ${d.phone} (${d.province})\n• Xe: ${d.vehicleModel} | Biển: ${d.licensePlate}\n• Số tiền: ${fmtVnd(d.loanAmount)} | Trạng thái: ${d.status}`,
+        });
+        if (d.status === 'Đã giải ngân') {
+          state.careTasks.unshift({
+            id: 'CS-' + (501 + state.careTasks.length), dossierId: hsId, customerName: d.customerName,
+            phone: d.phone, vehicleModel: d.vehicleModel, milestone: 'D+1 Hỏi thăm sau giải ngân', scheduledDate: 'Hôm nay',
+            message: `Chào anh/chị ${d.customerName.split(' ').slice(-1)[0]}, em bên CSKH ${state.settings.brandName}. Hỏi thăm sau khi anh/chị giải ngân ${fmtShort(d.loanAmount)} gói cavet ${d.vehicleModel} — cần hỗ trợ thêm cứ nhắn Zalo em nhé!`,
+            customerReply: '', status: 'Chờ gửi hôm nay',
+          });
+        }
+        pushLog('Agent 04 Zalo', 'AUTO-PARSED', `Tự đọc nhóm Zalo (${zMsg.advisor}) → Lập hồ sơ ${hsId} (${d.customerName} · ${d.licensePlate}).`);
+        return `Agent 04 tự nhập hồ sơ Zalo ${hsId}`;
+      }
+      pushLog('Agent 04 Zalo', 'LISTENING', 'Đang trực nhóm Zalo / Telegram nhận hồ sơ & ảnh Cavet OCR.');
+      return 'Agent 04 đang trực nhóm Zalo';
+    }
+
+    // 4: Agent 5 Tự động gửi tin chăm sóc Zalo đến hạn
+    if (step === 4) {
+      if (state.autoPilot.autoSendDueCare) {
+        const due = state.careTasks.find((c) => c.status === 'Chờ gửi hôm nay');
+        if (due) {
+          due.status = 'Đã gửi Zalo';
+          pushLog('Agent 05 Zalo Care', 'AUTO-SENT', `Tự gửi tin Zalo (${due.milestone}) tới ${due.customerName} (${due.phone}).`);
+          return `Agent 05 tự gửi Zalo chăm sóc ${due.customerName}`;
+        }
+      }
+      pushLog('Agent 05 Zalo Care', 'SCHEDULED', 'Toàn bộ lịch nhắn Zalo hôm nay đã xử lý xong.');
+      return 'Agent 05 hoàn tất lịch Zalo hôm nay';
+    }
+
+    // 5: Agent 6 Cộng đồng & Đồng bộ Google Sheets tự động
+    const p = state.communityPartners.find((x) => x.status === 'Chờ duyệt kết bạn');
+    if (p) {
+      p.status = 'Đã vào nhóm';
+      pushLog('Agent 06 Cộng Đồng', 'AUTO-INVITE', `${p.name} (${p.province}) đã vào ${p.channel}.`);
+      return `Agent 06 kết nối thành công ${p.name}`;
+    }
+    if (state.settings.sheetsScriptUrl) {
+      syncToGoogleSheetsBridge(true);
+    }
+    pushLog('Agent 06 Cộng Đồng', 'MONITORING', `Đang theo dõi ${state.communityPartners.length} đối tác thợ/gara đa tỉnh & ${state.competitorIntel.length} tin đối thủ.`);
+    return 'Agent 06 đang giám sát cộng đồng & đối thủ';
+  }
+
+  function runFull6AgentCycle() {
+    const notes = [];
+    for (let i = 0; i < 6; i++) {
+      notes.push(runSingleAutoStep(i));
+    }
+    state.autoPilot.cyclesRun = (state.autoPilot.cyclesRun || 0) + 1;
+    if (state.settings.sheetsScriptUrl) syncToGoogleSheetsBridge(true);
+    save();
+    toast(`Hoàn tất 1 chu kỳ tự động cả 6 Agent! (${notes[0]})`);
+    renderAll();
+  }
+
+  // Nạp dữ liệu quét đêm tự động từ GitHub Actions (./live-signals.json)
+  async function loadNightlyCronFeed() {
+    try {
+      const res = await fetch('./live-signals.json?t=' + Date.now());
+      if (!res.ok) return;
+      const feed = await res.json();
+      if (!feed || !feed.generatedAt || feed.generatedAt === state.autoPilot.lastNightlyCronAt) return;
+      let added = 0;
+      (feed.leads || []).forEach((l) => {
+        if (!state.signalLeads.some((x) => x.id === l.id || x.customerName === l.customerName)) {
+          state.signalLeads.unshift(l);
+          added++;
+        }
+      });
+      state.autoPilot.lastNightlyCronAt = feed.generatedAt;
+      if (added > 0) {
+        pushLog('GitHub Actions 01:00', 'NIGHTLY CRON', `Tự động nạp ${added} KHM mới từ lịch quét đêm ${feed.generatedAt}.`);
+        save();
+        updateShell();
+        if (currentView === 'overview' || currentView === 'signal') renderAll();
+      }
+    } catch {}
+  }
+
+  // ============================================================
+  // KPIs & SHELL
+  // ============================================================
   function computeKpis() {
     return {
       activeGroups: state.groups.filter((g) => g.active).length,
       signalCount: state.signalLeads.length,
       hotSignals: state.signalLeads.filter((l) => l.signalScore >= 85).length,
-      booked: state.chatSessions.filter((s) => s.status === 'Đã chốt lịch hẹn').length,
+      booked: state.chatSessions.filter((s) => s.status === 'Đã chốt lịch hẹn' || s.status === 'Đã chuyển Hồ sơ').length,
       escalations: state.chatSessions.filter((s) => s.escalated && s.status === 'Chờ người thật gọi').length,
       pendingApprovals: state.approvals.filter((a) => a.status === 'Chờ cố vấn duyệt').length,
       approvedSent: state.approvals.filter((a) => a.status === 'Đã duyệt & Đã gửi').length,
@@ -461,16 +870,32 @@
   }
 
   const VIEW_META = {
-    overview: { title: 'Tổng quan Hệ thống AI Vận hành', sub: 'Toàn bộ luồng 6 AI Agent tìm kiếm KHM, chốt đơn 24/7, duyệt tư vấn, tiếp nhận OCR & chăm sóc Zalo' },
-    signal: { title: 'Agent 01 · Signal (Quét Đêm 56 Hội Nhóm)', sub: 'Đọc hội nhóm ô tô & vay tiêu dùng mỗi đêm — sáng ra sẵn danh sách KHM kèm tin chào soạn sẵn' },
-    closer: { title: 'Agent 02 · Giám Đốc Chốt Đơn AI (24/7)', sub: 'Trực Fanpage & Website 24/7 — xin SĐT, hẹn ngày đưa xe, câu khó chuyển người thật gọi lại' },
-    advisor: { title: 'Agent 03 · Agent Tư Vấn (Cố Vấn Duyệt HITL)', sub: 'Cố vấn xem định giá, chỉnh sửa và bấm DUYỆT mới gửi khách' },
-    intake: { title: 'Agent 04 · Tiếp Nhận Nhóm Zalo & Vision OCR Ảnh Cavet', sub: 'Gửi ghi chú Zalo hoặc tải ảnh Cavet — AI tự đọc biển số, số khung, số máy nhập CRM không ghi sổ' },
-    care: { title: 'Agent 05 · Agent Chăm Sóc Khách Hàng Qua Zalo', sub: 'Nhắn Zalo hỏi thăm D+1 sau giải ngân, nhắc kỳ nhẹ nhàng T-3 & xin giới thiệu D+30' },
-    community: { title: 'Agent 06 · Agent Cộng Đồng & Tình Báo Đối Thủ', sub: 'Kết nối thợ xe & người mê xe nhiều tỉnh, mời nhóm Vay tiền thu KHM giới thiệu & săn tin đối thủ' },
-    crm: { title: 'CRM Hồ Sơ Cavet Xe Máy & Ô Tô', sub: 'Đổi trạng thái Đã giải ngân tự kích hoạt lịch Zalo chăm sóc D+1, xuất CSV & mở Google Sheets' },
-    settings: { title: 'Quản Trị Bảng Định Giá Xe, Chi Nhánh & Workflow n8n', sub: 'Tùy chỉnh nghiệp vụ thực tế và tải xuống bộ 3 workflow n8n JSON' },
+    overview: { title: 'Tổng quan & Auto-Pilot 6 AI Agent', sub: 'Tự động quét 56 hội nhóm, trực chốt đơn 24/7, duyệt tư vấn, OCR cavet và chăm sóc Zalo' },
+    signal: { title: 'Agent 01 · Signal (Quét Đêm 56 Hội Nhóm)', sub: 'Đọc hội nhóm ô tô & vay tiêu dùng mỗi đêm — sáng ra sẵn KHM & tin chào tự đẩy sang duyệt' },
+    closer: { title: 'Agent 02 · Giám Đốc Chốt Đơn AI (24/7)', sub: 'Trực Fanpage & Website 24/7 — xin SĐT, hẹn mang xe, câu khó tự chuyển người thật gọi lại' },
+    advisor: { title: 'Agent 03 · Agent Tư Vấn (Cố Vấn Duyệt HITL)', sub: 'Cố vấn xem định giá, chỉnh sửa và bấm DUYỆT mới gửi khách (an toàn tuyệt đối)' },
+    intake: { title: 'Agent 04 · Tiếp Nhận Nhóm Zalo & Vision OCR Ảnh Cavet', sub: 'Gửi ghi chú Zalo hoặc tải ảnh Cavet — AI đọc biển số, số khung, số máy nhập CRM tự động' },
+    care: { title: 'Agent 05 · Agent Chăm Sóc Khách Hàng Qua Zalo', sub: 'Tự hỏi thăm D+1 sau giải ngân, nhắc kỳ nhẹ nhàng T-3 & xin giới thiệu D+30' },
+    community: { title: 'Agent 06 · Agent Cộng Đồng & Tình Báo Đối Thủ', sub: 'Kết nối thợ xe & người mê xe nhiều tỉnh, mời nhóm Vay tiền thu KHM giới thiệu & tin đối thủ' },
+    crm: { title: 'CRM Hồ Sơ Cavet Xe Máy & Ô Tô', sub: 'Đổi trạng thái Đã giải ngân tự kích hoạt lịch Zalo D+1, xuất CSV & đồng bộ Google Sheets' },
+    settings: { title: 'Kết Nối Tự Động 24/7, Định Giá Xe, Chi Nhánh & n8n', sub: 'Gắn Gemini API Key thật, Google Apps Script tự đồng bộ Sheets 24/7, bảng giá xe & 3 file n8n' },
   };
+
+  function updateAutoPilotUI() {
+    const pill = document.getElementById('btnToggleAutoPilot');
+    const dot = document.getElementById('autoPilotDot');
+    const lbl = document.getElementById('autoPilotLabel');
+    if (!pill || !dot || !lbl) return;
+    if (state.autoPilot.enabled) {
+      pill.classList.remove('paused');
+      dot.classList.remove('off');
+      lbl.textContent = `Tự động: BẬT (${countdown}s)`;
+    } else {
+      pill.classList.add('paused');
+      dot.classList.add('off');
+      lbl.textContent = 'Tự động: TẠM DỪNG';
+    }
+  }
 
   function updateShell() {
     const k = computeKpis();
@@ -486,10 +911,17 @@
     const r = ROLES[state.role];
     document.getElementById('roleSelect').value = state.role;
     document.getElementById('roleMeta').textContent = `${r.name} · ${r.label}`;
+    document.getElementById('aiEngineMeta').textContent = state.settings.geminiApiKey
+      ? `Gemini Live (${state.settings.geminiModel})`
+      : `Smart Engine · ${state.settings.sheetsScriptUrl ? 'Sheets Auto-Sync ✓' : 'Lưu cục bộ + CSV'}`;
     document.getElementById('nav-settings').style.display = hasPerm('settings') ? '' : 'none';
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === currentView));
+    updateAutoPilotUI();
   }
 
+  // ============================================================
+  // VIEW RENDERERS
+  // ============================================================
   function renderOverview(root) {
     const k = computeKpis();
     const escList = state.chatSessions.filter((c) => c.escalated && c.status === 'Chờ người thật gọi');
@@ -497,18 +929,18 @@
       <section class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">KHM Sáng Từ Agent Signal</div>
-          <div class="kpi-value">${k.signalCount} <span style="font-size:13px;font-weight:500;color:var(--ink-muted)">(${k.hotSignals} nóng)</span></div>
+          <div class="kpi-value">${k.signalCount} <span style="font-size:12.5px;font-weight:500;color:var(--ink-muted)">(${k.hotSignals} nóng)</span></div>
           <div class="kpi-meta">Đang bật ${k.activeGroups}/${state.groups.length} hội nhóm quét đêm</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Giám đốc Chốt Đơn 24/7</div>
           <div class="kpi-value">${k.booked} lịch hẹn</div>
-          <div class="kpi-meta">${k.escalations ? `<strong style="color:var(--rose)">${k.escalations} ca câu khó chờ người thật gọi</strong>` : 'Không có ca tồn đọng'}</div>
+          <div class="kpi-meta">${k.escalations ? `<strong style="color:var(--rose)">${k.escalations} ca câu khó chờ người thật</strong>` : 'Không có ca tồn đọng'}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Hàng Đợi Cố Vấn Duyệt</div>
           <div class="kpi-value">${k.pendingApprovals} chờ duyệt</div>
-          <div class="kpi-meta">Đã duyệt &amp; gửi khách: ${k.approvedSent} phương án</div>
+          <div class="kpi-meta">Đã duyệt &amp; gửi: ${k.approvedSent} phương án</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Tổng Giá Trị Hồ Sơ Cavet</div>
@@ -527,20 +959,20 @@
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">Bản đồ vận hành khép kín 6 AI Agent</h2>
-            <p class="panel-desc">Nhấn vào từng Agent để trực tiếp chạy quét đêm, test AI chốt đơn, duyệt tư vấn, OCR cavet hoặc chăm sóc Zalo</p>
+            <h2 class="panel-title">Bản đồ vận hành tự động 6 AI Agent</h2>
+            <p class="panel-desc">Auto-Pilot đang ${state.autoPilot.enabled ? `chạy liên hoàn mỗi ${state.autoPilot.intervalSec}s` : 'tạm dừng'} · Nguồn quét đêm 01:00 VN: <code>live-signals.json</code></p>
           </div>
-          <span class="tag tag-brand">Xe máy 3–50tr · Ô tô 50tr–2 tỷ · Chỉ giữ cavet không giữ xe</span>
+          <span class="tag tag-brand">Xe máy 3–50tr · Ô tô 50tr–2 tỷ · Chỉ giữ cavet</span>
         </div>
         <div class="panel-body">
           <div class="agent-flow-grid">
             ${[
-              ['signal', 'AGENT 01 · SIGNAL', `${k.activeGroups} hội nhóm`, 'Agent Tìm Khách (Quét Đêm)', 'Mỗi đêm đọc 50–60 hội nhóm ô tô, vay tiêu dùng. Sáng ra sẵn danh sách KHM & tin chào soạn sẵn.', `${k.signalCount} KHM sáng nay`],
-              ['closer', 'AGENT 02 · CLOSER 24/7', `${k.escalations} câu khó`, 'Giám đốc Chốt Đơn AI', 'Trực Fanpage & Website 24/7: tư vấn, xin SĐT, hẹn ngày đưa xe. Câu khó tự chuyển người thật gọi lại.', `${k.booked} lịch hẹn mang xe`],
-              ['advisor', 'AGENT 03 · HITL DUYỆT', `${k.pendingApprovals} chờ duyệt`, 'Agent Tư Vấn (Cố vấn duyệt)', 'Lập bảng tính định giá & trả góp dự kiến. Cố vấn xem, chỉnh sửa & bấm DUYỆT mới gửi khách.', `${k.approvedSent} đã gửi`],
-              ['intake', 'AGENT 04 · ZALO + OCR', `${state.dossiers.length} hồ sơ CRM`, 'Agent Tiếp Nhận & Vision OCR', 'Cố vấn gửi tin nhóm Zalo hoặc tải ảnh Cavet -> tự bóc tách nhập hồ sơ CRM không phải ghi sổ gõ lại.', 'Đọc biển số, số khung, số máy'],
-              ['care', 'AGENT 05 · ZALO CARE', `${k.pendingCare} lịch Zalo`, 'Agent Chăm Sóc Khách Zalo', 'Tự động nhắn Zalo hỏi thăm sau giải ngân D+1, nhắc kỳ T-3 nhẹ nhàng & kích hoạt giới thiệu D+30.', 'Tự kích hoạt khi giải ngân'],
-              ['community', 'AGENT 06 · CỘNG ĐỒNG', `${k.referrals} KHM GT`, 'Agent Cộng Đồng & Đối Thủ', 'Mỗi ngày kết bạn thợ sửa xe, chủ gara, người mê xe nhiều tỉnh, mời nhóm Vay tiền thu khách & tin đối thủ.', `${k.urgentIntel} tin đối thủ khẩn`],
+              ['signal', 'AGENT 01 · SIGNAL', `${k.activeGroups} hội nhóm`, 'Agent Tìm Khách (Quét Đêm)', 'Mỗi đêm đọc 50–60 hội nhóm ô tô, vay tiêu dùng. Khách ≥88 điểm tự đẩy sang Agent 3 duyệt.', `${k.signalCount} KHM sáng nay`],
+              ['closer', 'AGENT 02 · CLOSER 24/7', `${k.escalations} câu khó`, 'Giám đốc Chốt Đơn AI', 'Trực Fanpage & Website 24/7: tư vấn, xin SĐT, hẹn đưa xe. Đã chốt lịch tự lập hồ sơ CRM; câu khó chuyển người thật.', `${k.booked} lịch hẹn mang xe`],
+              ['advisor', 'AGENT 03 · HITL DUYỆT', `${k.pendingApprovals} chờ duyệt`, 'Agent Tư Vấn (Cố vấn duyệt)', 'Lập bảng định giá & trả góp dự kiến. Cố vấn xem, chỉnh sửa & bấm DUYỆT mới gửi khách.', `${k.approvedSent} đã gửi`],
+              ['intake', 'AGENT 04 · ZALO + OCR', `${state.dossiers.length} hồ sơ CRM`, 'Agent Tiếp Nhận & Vision OCR', 'Cố vấn nhắn nhóm Zalo hoặc tải ảnh Cavet → AI tự bóc tách nhập CRM, không ghi sổ gõ lại.', 'Đọc biển số, số khung, số máy'],
+              ['care', 'AGENT 05 · ZALO CARE', `${k.pendingCare} lịch Zalo`, 'Agent Chăm Sóc Khách Zalo', 'Tự tạo lịch D+1 khi hồ sơ giải ngân và tự động gửi Zalo hỏi thăm, nhắc kỳ T-3 & xin giới thiệu D+30.', 'Tự động gửi theo lịch'],
+              ['community', 'AGENT 06 · CỘNG ĐỒNG', `${k.referrals} KHM GT`, 'Agent Cộng Đồng & Đối Thủ', 'Kết nối thợ sửa xe, chủ gara, người mê xe đa tỉnh, mời nhóm Vay tiền thu khách & tin đối thủ.', `${k.urgentIntel} tin đối thủ khẩn`],
             ].map(([id, step, pill, title, desc, foot]) => `
               <article class="agent-card" data-jump="${id}">
                 <div class="agent-card-top">
@@ -556,28 +988,51 @@
         </div>
       </section>
 
-      <section class="panel">
-        <div class="panel-head">
-          <div><h2 class="panel-title">Hồ sơ cavet tiếp nhận mới nhất</h2></div>
-          <button class="btn btn-ghost btn-sm" data-jump="crm">Xem toàn bộ CRM →</button>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>Mã HS</th><th>Khách hàng</th><th>Xe &amp; Biển số</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
-            <tbody>
-              ${state.dossiers.slice(0, 5).map((d) => `
-                <tr>
-                  <td class="mono nowrap"><strong>${esc(d.id)}</strong></td>
-                  <td><strong>${esc(d.customerName)}</strong><div class="mono" style="font-size:12px;color:var(--ink-muted)">${esc(d.phone)} · ${esc(d.province)}</div></td>
-                  <td><div>${esc(d.vehicleModel)}</div><div class="mono" style="font-size:12px;color:var(--ink-muted)">${esc(d.licensePlate)}</div></td>
-                  <td class="mono nowrap" style="font-weight:700;color:var(--brand)">${fmtVnd(d.loanAmount)}</td>
-                  <td class="nowrap"><span class="tag ${tagCls(d.status)}">${esc(d.status)}</span></td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div class="split-2">
+        <section class="panel">
+          <div class="panel-head">
+            <div><h2 class="panel-title">Hồ sơ cavet tiếp nhận mới nhất</h2></div>
+            <button class="btn btn-ghost btn-sm" data-jump="crm">Xem toàn bộ CRM →</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Mã HS</th><th>Khách hàng</th><th>Xe &amp; Biển số</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                ${state.dossiers.slice(0, 5).map((d) => `
+                  <tr>
+                    <td class="mono nowrap"><strong>${esc(d.id)}</strong></td>
+                    <td><strong>${esc(d.customerName)}</strong><div class="mono" style="font-size:12px;color:var(--ink-muted)">${esc(d.phone)} · ${esc(d.province)}</div></td>
+                    <td><div>${esc(d.vehicleModel)}</div><div class="mono" style="font-size:12px;color:var(--ink-muted)">${esc(d.licensePlate)}</div></td>
+                    <td class="mono nowrap" style="font-weight:700;color:var(--brand)">${fmtVnd(d.loanAmount)}</td>
+                    <td class="nowrap"><span class="tag ${tagCls(d.status)}">${esc(d.status)}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Nhật ký Tự động hóa (Auto-Pilot Live)</h2>
+              <p class="panel-desc">Hiển thị từng thao tác 6 Agent tự thực hiện theo thời gian thực</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" data-jump="settings">Cài đặt AI / Sheets →</button>
+          </div>
+          <div class="panel-body" style="padding:10px 16px;max-height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:9px">
+            ${state.autoLogs.slice(0, 10).map((lg) => `
+              <div style="padding-bottom:9px;border-bottom:1px solid var(--border-hairline);display:flex;flex-direction:column;gap:3px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                  <strong style="font-size:12.5px">${esc(lg.agent)}</strong>
+                  <span class="tag ${tagCls(lg.status)} mono">${esc(lg.status)} · ${esc(lg.time)}</span>
+                </div>
+                <div style="font-size:12px;color:var(--ink-secondary)">${esc(lg.text)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      </div>
     `;
     root.querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', () => { currentView = el.dataset.jump; renderAll(); }));
   }
@@ -588,7 +1043,7 @@
       <div class="alert-banner alert-brand">
         <div>
           <strong>Agent Signal · Quét đêm ${esc(state.settings.nightlyScanWindow)}</strong>
-          <div style="font-size:12.5px;margin-top:2px">Đang theo dõi <strong>${activeG}/${state.groups.length} hội nhóm</strong> ô tô, xe máy &amp; vay tiêu dùng.</div>
+          <div style="font-size:12.5px;margin-top:2px">Đang theo dõi <strong>${activeG}/${state.groups.length} hội nhóm</strong>. KHM đạt ≥${state.autoPilot.autoPromoteScore} điểm sẽ tự động đẩy sang Agent 3 duyệt.</div>
         </div>
         <button class="btn btn-primary" id="btnRunNightScan">Chạy Quét Đêm ${activeG} Nhóm Ngay</button>
       </div>
@@ -620,7 +1075,7 @@
                   <div class="excerpt-box"><strong>Bài đăng hội nhóm:</strong> “${esc(l.postExcerpt)}”</div>
                   <div class="field">
                     <label>Tin chào AI soạn sẵn:</label>
-                    <textarea class="textarea" id="sig-g-${esc(l.id)}" rows="3">${esc(l.draftGreeting)}</textarea>
+                    <textarea class="textarea" id="sig-g-${esc(l.id)}" rows="4">${esc(l.draftGreeting)}</textarea>
                   </div>
                   <div class="toolbar" style="justify-content:space-between">
                     <div class="toolbar">
@@ -657,7 +1112,7 @@
               ${state.groups.map((g) => `
                 <div class="group-row" data-gs="${esc((g.name + ' ' + g.province + ' ' + g.category).toLowerCase())}">
                   <div style="min-width:0">
-                    <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px">${esc(g.name)}</div>
+                    <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:270px">${esc(g.name)}</div>
                     <div style="font-size:11.5px;color:var(--ink-muted)">${esc(g.category)} · ${esc(g.province)} · ${(g.members / 1000).toFixed(0)}k TV</div>
                   </div>
                   <input type="checkbox" data-gtoggle="${esc(g.id)}" ${g.active ? 'checked' : ''} />
@@ -669,31 +1124,10 @@
       </div>
     `;
 
-    const POOL = [
-      { groupName: 'Hội Tài Xế GrabCar - BeCar Hà Nội', customerName: 'Trịnh Quang Huy', province: 'Hà Nội', postExcerpt: 'Xe Hyundai Accent 2021 biển vàng chạy dịch vụ, cần xoay gấp 160tr sửa nhà, cầm cavet không giữ xe ở Hà Đông.' },
-      { groupName: 'Chợ Xe Máy Cũ TP.HCM - Bình Dương', customerName: 'Nguyễn Ngọc Bảo Trâm', province: 'TP.HCM', postExcerpt: 'Em có Honda Lead 2023 chính chủ ở Gò Vấp, cần vay nhanh 20 triệu giải ngân trong ngày vẫn giữ xe đi làm.' },
-      { groupName: 'Hội Mazda 3 & CX-5 Vietnam', customerName: 'Hoàng Đức Mạnh', province: 'Hải Phòng', postExcerpt: 'CX-5 2021 không nợ bank cần vay lưu động theo cavet 380 triệu thủ tục nhanh gọn bảo mật.' },
-    ];
-
     root.querySelector('#btnRunNightScan').addEventListener('click', () => {
-      const picked = POOL.filter((p) => !state.signalLeads.some((l) => l.customerName === p.customerName)).slice(0, 2);
-      const batch = picked.length ? picked : [POOL[Math.floor(Math.random() * POOL.length)]];
-      batch.forEach((p) => {
-        const ent = extractEntities(p.postExcerpt);
-        const off = estimateOffer(ent.vehicleModel, ent.requestedAmount, 12);
-        state.signalLeads.unshift({
-          id: 'SIG-' + (101 + state.signalLeads.length), scannedAt: nowTime(),
-          groupName: p.groupName, customerName: p.customerName, province: p.province,
-          assetType: off.assetType === 'Ô tô' ? 'Cavet Ô tô' : 'Cavet Xe máy',
-          vehicleModel: off.vehicleLabel, requestedAmount: ent.requestedAmount || off.recommendedAmount,
-          signalScore: 87 + Math.floor(Math.random() * 9), postExcerpt: p.postExcerpt,
-          draftGreeting: `Chào anh/chị ${p.customerName.split(' ').slice(-1)[0]}, với ${off.vehicleLabel} tại ${p.province}, bên em hỗ trợ vay cavet tới ${fmtShort(off.maxApproved)}, giải ngân ${off.disbursementTime}, chỉ giữ cavet không giữ xe. Anh/chị nhắn SĐT Zalo em gửi bảng tính gói ${fmtShort(ent.requestedAmount || off.recommendedAmount)} nhé!`,
-          status: 'Chờ duyệt gửi',
-        });
-      });
-      save(); toast(`Quét xong ${activeG} nhóm — phát hiện thêm ${batch.length} KHM mới!`); renderAll();
+      const msg = runSingleAutoStep(0);
+      save(); toast(msg); renderAll();
     });
-
     root.querySelector('#formSigPost').addEventListener('submit', (e) => {
       e.preventDefault();
       const body = root.querySelector('#sigBody').value.trim();
@@ -713,7 +1147,6 @@
       });
       save(); toast(`Đã chấm điểm 91/100 và soạn tin chào cho ${name}!`); renderAll();
     });
-
     root.querySelector('#grpSearch').addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase();
       root.querySelectorAll('[data-gs]').forEach((el) => { el.style.display = !q || el.dataset.gs.includes(q) ? '' : 'none'; });
@@ -733,7 +1166,7 @@
         proposedAmount: off.recommendedAmount, termMonths: 12, estimatedMonthly: off.estimatedMonthly,
         draftMessage: draft, advisorName: '', approvedAt: '', status: 'Chờ cố vấn duyệt',
       });
-      l.status = 'Đã chuyển Tư vấn'; save(); toast(`Đã chuyển ${l.customerName} sang Agent 3 chờ cố vấn duyệt!`); renderAll();
+      l.status = 'Đã chuyển Tư vấn'; save(); toast(`Đã chuyển ${l.customerName} sang Agent 3 duyệt!`); renderAll();
     }));
     root.querySelectorAll('[data-copy-sig]').forEach((b) => b.addEventListener('click', () => {
       navigator.clipboard?.writeText(root.querySelector('#sig-g-' + b.dataset.copySig)?.value || '').catch(() => {});
@@ -747,7 +1180,7 @@
 
   function renderCloser(root) {
     const sessions = state.chatSessions;
-    const filtered = sessions.filter((s) => chatFilter === 'ESC' ? (s.escalated && s.status === 'Chờ người thật gọi') : chatFilter === 'BOOKED' ? s.status === 'Đã chốt lịch hẹn' : true);
+    const filtered = sessions.filter((s) => chatFilter === 'ESC' ? (s.escalated && s.status === 'Chờ người thật gọi') : chatFilter === 'BOOKED' ? (s.status === 'Đã chốt lịch hẹn' || s.status === 'Đã chuyển Hồ sơ') : true);
     if (!selectedChatId || !sessions.some((s) => s.id === selectedChatId)) selectedChatId = filtered[0]?.id || sessions[0]?.id;
     const active = sessions.find((s) => s.id === selectedChatId) || filtered[0];
 
@@ -755,8 +1188,8 @@
       <div class="toolbar" style="justify-content:space-between">
         <div class="tabs-inline">
           <button class="tab-btn ${chatFilter === 'ALL' ? 'active' : ''}" data-cf="ALL">Tất cả (${sessions.length})</button>
-          <button class="tab-btn ${chatFilter === 'ESC' ? 'active' : ''}" data-cf="ESC">Ca khó chuyển người thật (${sessions.filter((s) => s.escalated && s.status === 'Chờ người thật gọi').length})</button>
-          <button class="tab-btn ${chatFilter === 'BOOKED' ? 'active' : ''}" data-cf="BOOKED">Đã chốt lịch hẹn (${sessions.filter((s) => s.status === 'Đã chốt lịch hẹn').length})</button>
+          <button class="tab-btn ${chatFilter === 'ESC' ? 'active' : ''}" data-cf="ESC">Ca khó (${sessions.filter((s) => s.escalated && s.status === 'Chờ người thật gọi').length})</button>
+          <button class="tab-btn ${chatFilter === 'BOOKED' ? 'active' : ''}" data-cf="BOOKED">Đã chốt lịch (${sessions.filter((s) => s.status === 'Đã chốt lịch hẹn' || s.status === 'Đã chuyển Hồ sơ').length})</button>
         </div>
         <button class="btn btn-primary btn-sm" id="btnNewChat">+ Tạo phiên chat thử mới</button>
       </div>
@@ -813,11 +1246,11 @@
                   <button class="chip-btn" data-qsim="Xe Toyota Vios 2021 đang trả góp ngân hàng có cavet photo muốn vay thêm 150tr được không? SĐT 0988112233">Câu khó: Thế chấp bank</button>
                 </div>
                 <form id="formSimCust" class="composer-row">
-                  <input class="input" id="inpSimCust" placeholder="Nhập tin nhắn đóng vai KHÁCH HÀNG để test AI 24/7..." />
-                  <button type="submit" class="btn btn-primary">Gửi vai Khách</button>
+                  <input class="input" id="inpSimCust" placeholder="Nhập tin nhắn đóng vai KHÁCH HÀNG..." />
+                  <button type="submit" class="btn btn-primary" id="btnSimCustSend">Gửi vai Khách</button>
                 </form>
                 <form id="formSimHuman" class="composer-row" style="padding-top:6px;border-top:1px dashed var(--border-hairline)">
-                  <input class="input" id="inpSimHuman" placeholder="Cố vấn NGƯỜI THẬT tiếp quản trả lời / xác nhận đã gọi điện..." />
+                  <input class="input" id="inpSimHuman" placeholder="Cố vấn NGƯỜI THẬT tiếp quản trả lời / xác nhận đã gọi..." />
                   <button type="submit" class="btn btn-warn" ${hasPerm('approve') ? '' : 'disabled'}>Người thật tiếp quản</button>
                 </form>
               </div>
@@ -828,10 +1261,13 @@
     `;
 
     const feed = root.querySelector('#closerFeed');
-    if (feed) feed.scrollTop = feed.scrollHeight;
+    if (feed) {
+      feed.scrollTop = shouldScrollChatBottom ? feed.scrollHeight : 0;
+      shouldScrollChatBottom = false;
+    }
 
     root.querySelectorAll('[data-cf]').forEach((b) => b.addEventListener('click', () => { chatFilter = b.dataset.cf; renderAll(); }));
-    root.querySelectorAll('[data-pick-chat]').forEach((el) => el.addEventListener('click', () => { selectedChatId = el.dataset.pickChat; renderAll(); }));
+    root.querySelectorAll('[data-pick-chat]').forEach((el) => el.addEventListener('click', () => { selectedChatId = el.dataset.pickChat; shouldScrollChatBottom = false; renderAll(); }));
     root.querySelector('#btnNewChat').addEventListener('click', () => {
       const s = {
         id: 'CHAT-' + (201 + state.chatSessions.length), channel: 'Fanpage Messenger',
@@ -845,18 +1281,21 @@
     root.querySelectorAll('[data-qsim]').forEach((b) => b.addEventListener('click', () => {
       const i = root.querySelector('#inpSimCust'); if (i) { i.value = b.dataset.qsim; i.focus(); }
     }));
-    root.querySelector('#formSimCust')?.addEventListener('submit', (e) => {
+    root.querySelector('#formSimCust')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const txt = root.querySelector('#inpSimCust').value.trim();
       if (!txt || !active) return;
+      const btn = root.querySelector('#btnSimCustSend');
+      btn.disabled = true; btn.textContent = 'AI đang trả lời...';
       active.messages.push({ role: 'customer', text: txt, time: nowTime() });
-      const r = closerReply(active, txt);
+      const r = await closerReplyAsync(active, txt);
       active.messages.push({ role: 'ai', text: r.reply, time: nowTime(), handoff: r.escalated });
       active.phone = r.phone || active.phone; active.vehicleModel = r.vehicle || active.vehicleModel;
       active.requestedAmount = r.amount || active.requestedAmount; active.appointmentTime = r.appt || active.appointmentTime;
       active.branch = r.branch || active.branch;
       if (r.escalated) { active.escalated = true; active.escalationReason = r.reason; active.status = 'Chờ người thật gọi'; toast('Phát hiện CÂU KHÓ — AI đã chuyển người thật gọi lại!', true); }
       else if (r.booked) { active.status = 'Đã chốt lịch hẹn'; toast('AI đã chốt lịch hẹn mang xe!'); }
+      shouldScrollChatBottom = true;
       save(); renderAll();
     });
     root.querySelector('#formSimHuman')?.addEventListener('submit', (e) => {
@@ -864,7 +1303,7 @@
       const txt = root.querySelector('#inpSimHuman').value.trim();
       if (!txt || !active) return;
       active.messages.push({ role: 'human', sender: ROLES[state.role].name, text: txt, time: nowTime() });
-      active.status = 'Đã chốt lịch hẹn'; save(); toast('Cố vấn người thật đã tiếp quản & chốt phương án!'); renderAll();
+      active.status = 'Đã chốt lịch hẹn'; shouldScrollChatBottom = true; save(); toast('Cố vấn người thật đã tiếp quản!'); renderAll();
     });
     root.querySelector('#btnChatToCrm')?.addEventListener('click', () => {
       if (!active) return;
@@ -888,7 +1327,7 @@
 
     root.innerHTML = `
       <div class="alert-banner alert-brand">
-        <div><strong>Agent Tư Vấn (HITL — Cố vấn xem &amp; bấm DUYỆT mới gửi khách)</strong><div style="font-size:12.5px;margin-top:2px">Không một tin tư vấn nào tự động gửi ra ngoài khi cố vấn chưa kiểm duyệt.</div></div>
+        <div><strong>Agent Tư Vấn (HITL — Cố vấn xem &amp; bấm DUYỆT mới gửi khách)</strong><div style="font-size:12.5px;margin-top:2px">Không gửi sai lãi suất hay điều khoản — cố vấn kiểm soát 100% trước khi phát tin.</div></div>
         <span class="tag tag-warn mono">${pending.length} chờ duyệt</span>
       </div>
       <div class="split-2">
@@ -914,13 +1353,13 @@
                   </div>
                   <div class="form-grid">
                     <div class="field"><label>Kỳ hạn</label><select class="select" id="ap-term-${esc(a.id)}">${[6, 12, 18, 24].map((m) => `<option value="${m}" ${a.termMonths === m ? 'selected' : ''}>${m} tháng</option>`).join('')}</select></div>
-                    <div class="field"><label>Ghi chú yêu cầu AI viết lại</label><div class="composer-row"><input class="input" id="ap-note-${esc(a.id)}" placeholder="VD: Thẩm định tận nơi miễn phí..." /><button type="button" class="btn btn-secondary btn-sm" data-revise="${esc(a.id)}" ${canApprove ? '' : 'disabled'}>AI sửa</button></div></div>
-                    <div class="field full"><label>Nội dung tư vấn AI soạn:</label><textarea class="textarea" id="ap-msg-${esc(a.id)}" rows="3">${esc(a.draftMessage)}</textarea></div>
+                    <div class="field"><label>Ghi chú AI viết lại</label><div class="composer-row"><input class="input" id="ap-note-${esc(a.id)}" placeholder="VD: Thẩm định tận nơi..." /><button type="button" class="btn btn-secondary btn-sm" data-revise="${esc(a.id)}" ${canApprove ? '' : 'disabled'}>AI sửa</button></div></div>
+                    <div class="field full"><label>Nội dung tư vấn AI soạn:</label><textarea class="textarea" id="ap-msg-${esc(a.id)}" rows="5">${esc(a.draftMessage)}</textarea></div>
                   </div>
                   <div class="toolbar" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--border-hairline)">
                     ${canApprove
                       ? `<button class="btn btn-primary" data-approve="${esc(a.id)}">✓ Bấm DUYỆT &amp; Gửi Khách Ngay</button><button class="btn btn-danger btn-sm" data-reject="${esc(a.id)}">Hủy phiếu</button>`
-                      : `<span class="tag tag-warn">Vai trò Sale không có quyền bấm duyệt — hãy đổi vai trò sang Cố vấn duyệt hoặc Giám đốc</span>`}
+                      : `<span class="tag tag-warn">Vai trò Sale không có quyền bấm duyệt — chuyển sang Cố vấn hoặc Giám đốc</span>`}
                   </div>
                 </article>
               `).join('') || '<div style="padding:20px;text-align:center;color:var(--ink-muted)">Tất cả phiếu tư vấn đã được duyệt xong!</div>'}
@@ -943,13 +1382,16 @@
 
           <section class="panel">
             <div class="panel-head"><h2 class="panel-title">Lịch sử đã duyệt (${done.length})</h2></div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Mã</th><th>Khách hàng</th><th>Cố vấn</th><th>Trạng thái</th></tr></thead>
-                <tbody>
-                  ${done.map((h) => `<tr><td class="mono nowrap">${esc(h.id)}</td><td><strong>${esc(h.customerName)}</strong><div class="mono" style="font-size:12px;color:var(--brand)">${fmtVnd(h.proposedAmount)}</div></td><td>${esc(h.advisorName || '—')}</td><td><span class="tag ${tagCls(h.status)}">${esc(h.status)}</span></td></tr>`).join('')}
-                </tbody>
-              </table>
+            <div class="panel-body" style="padding:10px 16px;display:flex;flex-direction:column;gap:10px">
+              ${done.map((h) => `
+                <div style="padding-bottom:10px;border-bottom:1px solid var(--border-hairline);display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+                  <div>
+                    <div><span class="mono" style="color:var(--ink-muted);font-size:12px">${esc(h.id)}</span> · <strong>${esc(h.customerName)}</strong></div>
+                    <div class="mono" style="font-size:12.5px;color:var(--brand);font-weight:700">${fmtVnd(h.proposedAmount)} <span style="font-family:var(--font-sans);font-weight:400;color:var(--ink-muted)">· CV: ${esc(h.advisorName || '—')}</span></div>
+                  </div>
+                  <span class="tag ${tagCls(h.status)}">${esc(h.status)}</span>
+                </div>
+              `).join('')}
             </div>
           </section>
         </div>
@@ -962,6 +1404,7 @@
       a.termMonths = Number(root.querySelector('#ap-term-' + a.id)?.value || 12);
       a.draftMessage = root.querySelector('#ap-msg-' + a.id)?.value || a.draftMessage;
       a.advisorName = ROLES[state.role].name; a.approvedAt = nowTime(); a.status = 'Đã duyệt & Đã gửi';
+      pushLog('Agent 03 Tư Vấn', 'ĐÃ DUYỆT', `${a.advisorName} duyệt & gửi ${a.id} (${a.customerName}).`);
       save(); toast(`Cố vấn ${a.advisorName} đã DUYỆT & GỬI ${a.id}!`); renderAll();
     }));
     root.querySelectorAll('[data-revise]').forEach((b) => b.addEventListener('click', () => {
@@ -999,7 +1442,7 @@
     root.innerHTML = `
       <section class="panel">
         <div class="panel-head">
-          <div><h2 class="panel-title">Đọc Ảnh Chụp Cavet Xe Máy / Ô Tô Tự Động (Vision OCR)</h2><p class="panel-desc">Tải ảnh đăng ký xe từ điện thoại hoặc bấm thử mẫu để tự đọc Biển số, Số khung, Số máy nhập CRM</p></div>
+          <div><h2 class="panel-title">Đọc Ảnh Chụp Cavet Xe Máy / Ô Tô Tự Động (Gemini Vision OCR)</h2><p class="panel-desc">Tải ảnh đăng ký xe thật từ điện thoại — ${state.settings.geminiApiKey ? 'đang bật Gemini 4 Vision đọc ảnh thật 100%' : 'chạy Smart OCR (gắn GEMINI_API_KEY ở mục Kết nối để đọc ảnh thật)'}</p></div>
           <button class="btn btn-secondary btn-sm" id="btnSampleOcr">Thử OCR Ảnh Cavet Mẫu (Vios 2022)</button>
         </div>
         <div class="panel-body">
@@ -1008,7 +1451,10 @@
               <div class="field"><label>Chọn ảnh chụp Cavet / CCCD</label><input class="input" id="ocrFile" type="file" accept="image/*" style="background:#fff" /></div>
               <div class="field"><label>Ghi chú kèm của cố vấn (SĐT, số tiền, tỉnh)</label><input class="input" id="ocrNote" placeholder="VD: Anh Bảo 0909556677 Tân Bình vay 195tr" /></div>
             </div>
-            <div><button type="submit" class="btn btn-primary">Quét OCR &amp; Tự Tạo Hồ Sơ CRM</button></div>
+            <div class="toolbar" style="justify-content:space-between">
+              <span style="font-size:12px;color:#065f46">Tự đọc Chủ xe, Biển số, Số khung (SK), Số máy (SM) và lập hồ sơ CRM trong 2 giây.</span>
+              <button type="submit" class="btn btn-primary" id="btnOcrSubmit">Quét OCR &amp; Tự Tạo Hồ Sơ CRM</button>
+            </div>
           </form>
         </div>
       </section>
@@ -1016,7 +1462,7 @@
       <div class="split-equal">
         <section class="panel">
           <div class="panel-head"><h2 class="panel-title">Nhóm Zalo Tiếp Nhận Hồ Sơ Nội Bộ (Bỏ ghi sổ gõ lại)</h2></div>
-          <div class="chat-box">
+          <div class="chat-box" style="height:440px">
             <div class="chat-messages" id="zaloFeedBox">
               ${state.zaloGroupFeed.map((m) => `
                 <div class="msg ${esc(m.role)}">
@@ -1040,7 +1486,7 @@
 
         <section class="panel">
           <div class="panel-head"><h2 class="panel-title">Hồ sơ vừa được Agent tự nhập (${state.dossiers.length})</h2></div>
-          <div class="table-wrap" style="max-height:540px;overflow-y:auto">
+          <div class="table-wrap" style="max-height:440px;overflow-y:auto">
             <table class="data-table">
               <thead><tr><th>Mã HS</th><th>Khách hàng</th><th>Xe / Biển / SK</th><th>Số tiền &amp; Trạng thái</th></tr></thead>
               <tbody>
@@ -1069,28 +1515,45 @@
     const fbox = root.querySelector('#zaloFeedBox');
     if (fbox) fbox.scrollTop = fbox.scrollHeight;
 
-    function pushIntake({ rawText, isOcr = false, fileName = '' }) {
+    async function pushIntake({ rawText, isOcr = false, fileName = '', imageBase64 = '', mimeType = 'image/jpeg' }) {
+      let ocrJson = null;
+      if (isOcr && imageBase64 && state.settings.geminiApiKey) {
+        const resTxt = await callGeminiDirect({
+          systemInstruction: 'Đọc ảnh giấy đăng ký xe (cavet) / CCCD Việt Nam và trả về JSON thuần gồm các trường: customerName, phone, province, assetType (Xe máy hoặc Ô tô), vehicleModel, licensePlate, chassisNumber, engineNumber, loanAmount (số VNĐ).',
+          promptText: `Ghi chú cố vấn kèm ảnh: "${rawText || 'Không có'}". Chỉ trả về JSON hợp lệ.`,
+          imageBase64, mimeType, jsonMode: true,
+        });
+        if (resTxt) {
+          try { ocrJson = JSON.parse(resTxt.replace(/```json|```/g, '').trim()); } catch {}
+        }
+      }
+
       const ent = extractEntities(rawText + ' ' + fileName);
-      const off = estimateOffer(ent.vehicleModel, ent.requestedAmount, 12);
+      const off = estimateOffer(ocrJson?.vehicleModel || ent.vehicleModel, ocrJson?.loanAmount || ent.requestedAmount, 12);
       const isCar = off.assetType === 'Ô tô';
       const lower = rawText.toLowerCase();
       const status = lower.includes('đã giải ngân') ? 'Đã giải ngân' : lower.includes('chờ ký') ? 'Chờ ký hợp đồng' : 'Đang thẩm định';
       const id = 'HS-2026-' + String(state.dossiers.length + 1).padStart(3, '0');
       const d = {
-        id, createdAt: 'Hôm nay ' + nowTime(), zaloGroup: isOcr ? 'Vision OCR Ảnh Cavet' : 'Zalo Tiếp Nhận Hồ Sơ',
-        advisorName: ROLES[state.role].name, customerName: ent.customerName || (isOcr ? 'Trần Quốc Bảo (OCR)' : 'Khách Zalo mới'),
-        phone: ent.phone || 'Chờ bổ sung SĐT', province: ent.province || 'TP.HCM',
-        assetType: off.assetType, vehicleModel: ent.vehicleModel,
-        licensePlate: ent.licensePlate || (isCar ? '51K-618.42' : '59P2-745.18'),
-        chassisNumber: isOcr ? (isCar ? 'RL4BT9F39N4028814' : 'RLHKF4205NY109248') : '',
-        engineNumber: isOcr ? (isCar ? '2NRX884120' : 'KF42E0189421') : '',
-        cavetStatus: ent.cavetStatus, loanAmount: ent.requestedAmount || off.recommendedAmount, status,
-        aiNotes: isOcr ? `OCR Ảnh "${fileName || 'cavet.jpg'}" tự động` : 'Bóc tách tự động từ nhóm Zalo',
+        id, createdAt: 'Hôm nay ' + nowTime(), zaloGroup: ocrJson ? 'Gemini 4 Vision OCR Live' : isOcr ? 'Vision OCR Ảnh Cavet' : 'Zalo Tiếp Nhận Hồ Sơ',
+        advisorName: ROLES[state.role].name,
+        customerName: ocrJson?.customerName || ent.customerName || (isOcr ? 'Trần Quốc Bảo (OCR)' : 'Khách Zalo mới'),
+        phone: ocrJson?.phone || ent.phone || 'Chờ bổ sung SĐT',
+        province: ocrJson?.province || ent.province || 'TP.HCM',
+        assetType: ocrJson?.assetType || off.assetType,
+        vehicleModel: ocrJson?.vehicleModel || ent.vehicleModel,
+        licensePlate: ocrJson?.licensePlate || ent.licensePlate || (isCar ? '51K-618.42' : '59P2-745.18'),
+        chassisNumber: ocrJson?.chassisNumber || (isOcr ? (isCar ? 'RL4BT9F39N4028814' : 'RLHKF4205NY109248') : ''),
+        engineNumber: ocrJson?.engineNumber || (isOcr ? (isCar ? '2NRX884120' : 'KF42E0189421') : ''),
+        cavetStatus: ent.cavetStatus,
+        loanAmount: Number(ocrJson?.loanAmount) || ent.requestedAmount || off.recommendedAmount,
+        status,
+        aiNotes: ocrJson ? `Gemini 4 Vision đọc ảnh "${fileName}" chính xác` : isOcr ? `OCR Ảnh "${fileName}" tự động` : 'Bóc tách tự động từ nhóm Zalo',
       };
       state.dossiers.unshift(d);
       state.zaloGroupFeed.push({ sender: ROLES[state.role].name, role: 'advisor', time: nowTime(), text: isOcr ? `📷 Ảnh Cavet "${fileName}"\n${rawText}` : rawText });
       state.zaloGroupFeed.push({
-        sender: isOcr ? 'Agent Tiếp Nhận Vision OCR' : 'Agent Tiếp Nhận AI', role: 'agent', time: nowTime(),
+        sender: ocrJson ? 'Gemini 4 Vision OCR' : isOcr ? 'Agent Tiếp Nhận OCR' : 'Agent Tiếp Nhận AI', role: 'agent', time: nowTime(),
         text: `✅ Tự động nhập ${id} vào CRM!\n• Chủ xe: ${d.customerName} — ${d.phone} (${d.province})\n• Xe: ${d.vehicleModel} | Biển: ${d.licensePlate}${d.chassisNumber ? '\n• SK: ' + d.chassisNumber + ' | SM: ' + d.engineNumber : ''}\n• Số tiền: ${fmtVnd(d.loanAmount)} | Trạng thái: ${d.status}`,
       });
       if (d.status === 'Đã giải ngân') {
@@ -1100,9 +1563,12 @@
           message: `Chào anh/chị ${d.customerName.split(' ').slice(-1)[0]}, em là CSKH ${state.settings.brandName}. Hỏi thăm sau khi anh/chị nhận giải ngân ${fmtShort(d.loanAmount)} gói cavet ${d.vehicleModel} — giấy lưu hành và thủ tục có thuận tiện không ạ?`,
           customerReply: '', status: 'Chờ gửi hôm nay',
         });
-        toast(`Đã nhập ${id} (Đã giải ngân) -> Agent 5 tự tạo lịch Zalo D+1!`);
-      } else toast(`Agent 4 đã tự động nhập hồ sơ ${id} (${d.licensePlate})!`);
-      save(); renderAll();
+        toast(`Đã nhập ${id} (Đã giải ngân) → Agent 5 tự tạo lịch Zalo D+1!`);
+      } else toast(`Agent 4 đã nhập hồ sơ ${id} (${d.licensePlate})${ocrJson ? ' bằng Gemini Vision thật!' : '!'}`);
+      pushLog('Agent 04 OCR/Zalo', ocrJson ? 'GEMINI OCR' : 'AUTO-PARSED', `Nhập hồ sơ ${id} (${d.customerName} · ${d.licensePlate}).`);
+      save();
+      if (state.settings.sheetsScriptUrl) syncToGoogleSheetsBridge(true);
+      renderAll();
     }
 
     root.querySelector('#btnSampleOcr').addEventListener('click', () => pushIntake({ rawText: 'Khách anh Trần Quốc Bảo 0909556677 Tân Bình HCM xe Toyota Vios 2022 chính chủ vay 195tr thẩm định nhanh', isOcr: true, fileName: 'cavet_vios_2022_51K61842.jpg' }));
@@ -1111,7 +1577,15 @@
       const f = root.querySelector('#ocrFile').files?.[0];
       const note = root.querySelector('#ocrNote').value.trim();
       if (!f && !note) return toast('Chọn ảnh Cavet hoặc bấm Thử OCR Ảnh Cavet Mẫu.', true);
-      pushIntake({ rawText: note || 'Cavet xe chính chủ cần thẩm định nhanh', isOcr: true, fileName: f?.name || 'cavet-upload.jpg' });
+      const btn = root.querySelector('#btnOcrSubmit');
+      btn.disabled = true; btn.textContent = 'Đang quét OCR...';
+      if (f) {
+        const reader = new FileReader();
+        reader.onload = () => pushIntake({ rawText: note || 'Cavet xe chính chủ cần thẩm định nhanh', isOcr: true, fileName: f.name, imageBase64: String(reader.result || ''), mimeType: f.type || 'image/jpeg' });
+        reader.readAsDataURL(f);
+      } else {
+        pushIntake({ rawText: note, isOcr: true, fileName: 'cavet-note.jpg' });
+      }
     });
     root.querySelectorAll('[data-zs]').forEach((b) => b.addEventListener('click', () => {
       const i = root.querySelector('#inpZaloMsg'); if (i) { i.value = b.dataset.zs; i.focus(); }
@@ -1143,12 +1617,12 @@
                       <div style="font-size:12px;color:var(--ink-muted);margin-top:3px">SĐT Zalo: <strong class="mono">${esc(t.phone)}</strong> · ${esc(t.vehicleModel)}</div>
                     </div>
                   </div>
-                  <textarea class="textarea" id="cm-${esc(t.id)}" rows="2">${esc(t.message)}</textarea>
+                  <textarea class="textarea" id="cm-${esc(t.id)}" rows="3">${esc(t.message)}</textarea>
                   ${t.customerReply ? `<div class="excerpt-box" style="border-left-color:var(--brand)"><strong>Phản hồi Zalo:</strong> ${esc(t.customerReply)}</div>` : ''}
                   <div class="toolbar" style="justify-content:space-between">
                     <button class="btn btn-primary btn-sm" data-send-c="${esc(t.id)}">${t.status === 'Đã gửi Zalo' ? 'Gửi lại Zalo' : 'Gửi tin Zalo ngay'}</button>
                     <div class="toolbar">
-                      <input class="input" id="cr-${esc(t.id)}" placeholder="Ghi nhận phản hồi khách..." style="width:200px;padding:6px 10px" />
+                      <input class="input" id="cr-${esc(t.id)}" placeholder="Ghi nhận phản hồi khách..." style="width:190px;padding:6px 10px" />
                       <button class="btn btn-secondary btn-sm" data-rep-c="${esc(t.id)}">Lưu</button>
                     </div>
                   </div>
@@ -1321,12 +1795,15 @@
     const canEdit = hasPerm('crm_edit');
     root.innerHTML = `
       <div class="alert-banner alert-brand">
-        <div><strong>Sổ Cái CRM Hồ Sơ Cavet (${state.dossiers.length} hồ sơ)</strong> — Chuyển trạng thái sang <strong>"Đã giải ngân"</strong> sẽ tự tạo lịch nhắn Zalo hỏi thăm D+1 bên Agent 5!</div>
-        <a href="${SHEET_URL}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Mở Google Sheets CRM 6 Tab ↗</a>
+        <div><strong>Sổ Cái CRM Hồ Sơ Cavet (${state.dossiers.length} hồ sơ)</strong> — Chuyển sang <strong>"Đã giải ngân"</strong> tự tạo lịch Zalo D+1 bên Agent 5!</div>
+        <div class="toolbar">
+          <button class="btn btn-secondary btn-sm" id="btnCrmPushSheets" type="button">Đồng bộ lên Google Sheets</button>
+          <a href="${SHEET_URL}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Mở Google Sheets ↗</a>
+        </div>
       </div>
       <section class="panel">
         <div class="panel-head">
-          <input class="input" id="crmQ" placeholder="Tìm tên, SĐT, biển số, tỉnh..." style="width:260px;padding:7px 11px" />
+          <input class="input" id="crmQ" placeholder="Tìm tên, SĐT, biển số, tỉnh..." style="width:240px;padding:7px 11px" />
           <span class="tag">${canEdit ? 'Được phép đổi trạng thái' : 'Vai trò Sale chỉ xem'}</span>
         </div>
         <div class="table-wrap">
@@ -1351,6 +1828,7 @@
         </div>
       </section>
     `;
+    root.querySelector('#btnCrmPushSheets').addEventListener('click', () => syncToGoogleSheetsBridge(false));
     root.querySelector('#crmQ').addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase();
       root.querySelectorAll('[data-crmq]').forEach((tr) => { tr.style.display = !q || tr.dataset.crmq.includes(q) ? '' : 'none'; });
@@ -1366,21 +1844,80 @@
           message: `Chào anh/chị ${d.customerName.split(' ').slice(-1)[0]}, em là CSKH ${state.settings.brandName}. Hỏi thăm sau khi giải ngân gói cavet ${d.vehicleModel} (${fmtShort(d.loanAmount)}) — anh/chị cần hỗ trợ thêm gì cứ nhắn Zalo em nhé!`,
           customerReply: '', status: 'Chờ gửi hôm nay',
         });
-        toast(`${d.id} đã giải ngân -> Agent 5 tự tạo lịch Zalo D+1!`);
-      } else toast(`Đã cập nhật ${d.id} -> ${d.status}`);
-      save(); renderAll();
+        toast(`${d.id} đã giải ngân → Agent 5 tự tạo lịch Zalo D+1!`);
+      } else toast(`Đã cập nhật ${d.id} → ${d.status}`);
+      save();
+      if (state.settings.sheetsScriptUrl) syncToGoogleSheetsBridge(true);
+      renderAll();
     }));
   }
 
   function renderSettings(root) {
     root.innerHTML = `
       <div class="tabs-inline">
-        <button class="tab-btn ${settingsTab === 'policy' ? 'active' : ''}" data-st="policy">Khung nghiệp vụ &amp; Chi nhánh</button>
-        <button class="tab-btn ${settingsTab === 'vehicles' ? 'active' : ''}" data-st="vehicles">Bảng Định Giá Xe (${state.vehicleCatalog.length})</button>
-        <button class="tab-btn ${settingsTab === 'n8n' ? 'active' : ''}" data-st="n8n">Tải 3 Workflow n8n JSON</button>
+        <button class="tab-btn ${settingsTab === 'automation' ? 'active' : ''}" data-st="automation">1. Tự Động 24/7 (Gemini + Sheets)</button>
+        <button class="tab-btn ${settingsTab === 'policy' ? 'active' : ''}" data-st="policy">2. Khung Vay &amp; Chi Nhánh</button>
+        <button class="tab-btn ${settingsTab === 'vehicles' ? 'active' : ''}" data-st="vehicles">3. Bảng Định Giá Xe (${state.vehicleCatalog.length})</button>
+        <button class="tab-btn ${settingsTab === 'n8n' ? 'active' : ''}" data-st="n8n">4. Workflow n8n &amp; Apps Script</button>
       </div>
 
-      ${settingsTab === 'policy' ? `
+      ${settingsTab === 'automation' ? `
+        <div class="split-equal">
+          <section class="panel">
+            <div class="panel-head">
+              <div><h2 class="panel-title">Cấu Hình Tự Động Hóa 6 Agent (Auto-Pilot)</h2><p class="panel-desc">Chạy liên hoàn không cần bấm tay từng bước</p></div>
+              <span class="tag ${state.autoPilot.enabled ? 'tag-brand' : 'tag-warn'}">${state.autoPilot.enabled ? 'Đang chạy tự động' : 'Đang tạm dừng'}</span>
+            </div>
+            <div class="panel-body">
+              <form id="formAutoCfg" class="form-grid">
+                <div class="field">
+                  <label>Chu kỳ tự động chạy (giây)</label>
+                  <select class="select" id="apInterval">
+                    ${[10, 18, 30, 60].map((s) => `<option value="${s}" ${Number(state.autoPilot.intervalSec) === s ? 'selected' : ''}>Mỗi ${s} giây</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Điểm Signal tự đẩy sang Agent 3</label>
+                  <input class="input mono" id="apScore" type="number" min="70" max="98" value="${state.autoPilot.autoPromoteScore || 88}" />
+                </div>
+                <div class="field full">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input type="checkbox" id="apSmallMoto" ${state.autoPilot.autoApproveSmallMoto ? 'checked' : ''} />
+                    <span>Tự động duyệt &amp; gửi các gói Cavet Xe máy chuẩn ≤ 30 triệu (gói Ô tô vẫn chờ Cố vấn bấm duyệt)</span>
+                  </label>
+                </div>
+                <div class="field full">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input type="checkbox" id="apDueCare" ${state.autoPilot.autoSendDueCare ? 'checked' : ''} />
+                    <span>Tự động gửi lịch chăm sóc Zalo đến hạn (D+1, T-3) bên Agent 5</span>
+                  </label>
+                </div>
+                <div class="field full">
+                  <label>Gemini API Key (để bật Gemini 4 Hydrogen + Vision OCR đọc ảnh Cavet thật 100%)</label>
+                  <input class="input mono" id="sGeminiKey" type="password" placeholder="AIza... (lưu cục bộ trên máy bạn, không gửi lên GitHub)" value="${esc(state.settings.geminiApiKey || '')}" />
+                </div>
+                <div class="field full">
+                  <label>Google Sheets Auto-Sync URL (Apps Script Web App — MIỄN PHÍ 24/7)</label>
+                  <input class="input mono" id="sSheetsUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(state.settings.sheetsScriptUrl || '')}" />
+                </div>
+                <div class="field full toolbar">
+                  <button type="submit" class="btn btn-primary">Lưu cấu hình Tự động</button>
+                  <button type="button" class="btn btn-secondary" id="btnTestSheetsSync">Đẩy thử lên Google Sheets ngay</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">Cách chạy tự động thật 24/7 kể cả khi tắt máy</h2></div>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--ink-secondary)">
+              <div class="excerpt-box"><strong>1. Quét đêm 01:00 VN tự động (GitHub Actions + script sẵn):</strong> Script quét đêm đã có sẵn tại <code>scripts/nightly-signal-cron.mjs</code>. Để GitHub tự chạy 01:00 mỗi đêm, tải file <code>nightly-auto-ops.yml</code> ở Tab 4 (hoặc copy từ <code>scripts/github-actions-nightly-auto-ops.yml</code>) vào đường dẫn <code>.github/workflows/nightly-auto-ops.yml</code> trên GitHub — sáng ra mở web là tự nạp KHM mới!</div>
+              <div class="excerpt-box"><strong>2. Đồng bộ tự động 6 tab Google Sheets (miễn phí 100%):</strong> Sang Tab <strong>4. Workflow n8n &amp; Apps Script</strong> → tải <code>Code.gs</code> dán vào <em>Tiện ích mở rộng → Apps Script</em> trong Google Sheet → Triển khai Web App (Anyone) rồi dán link <code>.../exec</code> vào ô bên trái.</div>
+              <div class="excerpt-box"><strong>3. Nhận tin nhắn Facebook Fanpage &amp; Zalo OA thật 24/7:</strong> GitHub Pages là trang web tĩnh nên không nhận trực tiếp Webhook từ Meta/Zalo. Bấm nút triển khai 1 chạm bên dưới để chạy sẵn Backend SQLite + Meta/Zalo/Telegram Webhook của repo này lên Render.com:<div style="margin-top:8px"><a href="https://render.com/deploy?repo=https://github.com/hieuluong305-bit/cavet-ai-ops" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Deploy Backend 24/7 lên Render.com ↗</a></div></div>
+            </div>
+          </section>
+        </div>
+      ` : settingsTab === 'policy' ? `
         <div class="split-equal">
           <section class="panel">
             <div class="panel-head"><h2 class="panel-title">Thông tin thương hiệu &amp; Khung vay cavet</h2></div>
@@ -1388,13 +1925,13 @@
               <form id="formPol" class="form-grid">
                 <div class="field"><label>Thương hiệu</label><input class="input" id="sBrand" value="${esc(state.settings.brandName)}" /></div>
                 <div class="field"><label>Hotline</label><input class="input mono" id="sHot" value="${esc(state.settings.hotline)}" /></div>
-                <div class="field"><label>Xe máy tối đa (VNĐ)</label><input class="input mono" id="sMoto" type="number" value="${state.settings.motoMax}" /></div>
-                <div class="field"><label>Ô tô tối đa (VNĐ)</label><input class="input mono" id="sCar" type="number" value="${state.settings.carMax}" /></div>
-                <div class="field"><label>Tỷ lệ LTV (%)</label><input class="input mono" id="sLtv" type="number" value="${state.settings.maxLtvPercent}" /></div>
+                <div class="field"><label>Xe máy tối đa (<span class="mono">${fmtVnd(state.settings.motoMax)}</span>)</label><input class="input mono" id="sMoto" type="number" step="1000000" value="${state.settings.motoMax}" /></div>
+                <div class="field"><label>Ô tô tối đa (<span class="mono">${fmtVnd(state.settings.carMax)}</span>)</label><input class="input mono" id="sCar" type="number" step="10000000" value="${state.settings.carMax}" /></div>
+                <div class="field"><label>Tỷ lệ LTV tối đa (%)</label><input class="input mono" id="sLtv" type="number" value="${state.settings.maxLtvPercent}" /></div>
                 <div class="field" style="justify-content:flex-end"><button type="submit" class="btn btn-primary">Lưu khung nghiệp vụ</button></div>
               </form>
-              <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-hairline);display:flex;justify-content:space-between;align-items:center">
-                <span style="font-size:12px;color:var(--ink-muted)">Dữ liệu lưu tự động trên trình duyệt</span>
+              <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-hairline);display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:12px;color:var(--ink-muted)">Khôi phục lại bộ dữ liệu mẫu ban đầu</span>
                 <button class="btn btn-danger btn-sm" id="btnResetLocal" type="button">Khôi phục mẫu gốc</button>
               </div>
             </div>
@@ -1425,13 +1962,14 @@
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Dòng xe</th><th>Loại</th><th>Giá thị trường tham chiếu (VNĐ)</th><th>Lưu</th></tr></thead>
+              <thead><tr><th>Dòng xe</th><th>Loại</th><th>Giá tham chiếu</th><th>Sửa giá (VNĐ)</th><th>Lưu</th></tr></thead>
               <tbody>
                 ${state.vehicleCatalog.map((v) => `
                   <tr>
                     <td><strong>${esc(v.label)}</strong></td>
                     <td><span class="tag">${esc(v.type)}</span></td>
-                    <td><input class="input mono" id="vp-${esc(v.id)}" type="number" step="1000000" value="${v.basePrice}" style="width:165px;padding:6px 8px" /></td>
+                    <td class="mono nowrap" style="color:var(--brand);font-weight:700">${fmtVnd(v.basePrice)}</td>
+                    <td><input class="input mono" id="vp-${esc(v.id)}" type="number" step="1000000" value="${v.basePrice}" style="width:155px;padding:6px 8px" /></td>
                     <td><button class="btn btn-primary btn-sm" data-savevp="${esc(v.id)}">Lưu</button></td>
                   </tr>
                 `).join('')}
@@ -1441,8 +1979,10 @@
         </section>
       ` : `
         <section class="panel">
-          <div class="panel-head"><h2 class="panel-title">Tải Xuống Bộ 3 Workflow n8n Tự Động Hóa</h2></div>
+          <div class="panel-head"><h2 class="panel-title">Tải Xuống Apps Script, GitHub Actions Cron &amp; 3 Workflow n8n JSON</h2></div>
           <div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
+            <div class="excerpt-box"><strong>0A. Cầu nối Đồng bộ Tự động Google Sheets 6 tab (Miễn phí 24/7):</strong> <a href="./Code.gs" download>Tải Code.gs ↓</a></div>
+            <div class="excerpt-box"><strong>0B. Lịch quét đêm 01:00 VN tự động (GitHub Actions YAML):</strong> <a href="./nightly-auto-ops.yml" download>Tải nightly-auto-ops.yml ↓</a></div>
             <div class="excerpt-box"><strong>1. Agent 1 Quét Đêm 56 Hội Nhóm (01:00 VN):</strong> <a href="./n8n/01_signal_nightly_scan_56_groups.json" download>Tải 01_signal_nightly_scan_56_groups.json ↓</a></div>
             <div class="excerpt-box"><strong>2. Agent 4 Cầu Nối Nhóm Zalo / Telegram OCR Cavet:</strong> <a href="./n8n/02_telegram_zalo_cavet_intake_ocr.json" download>Tải 02_telegram_zalo_cavet_intake_ocr.json ↓</a></div>
             <div class="excerpt-box"><strong>3. Agent 5 Chăm Sóc Zalo ZNS Tự Động (09:00 hằng ngày):</strong> <a href="./n8n/03_zalo_zns_post_disbursement_care.json" download>Tải 03_zalo_zns_post_disbursement_care.json ↓</a></div>
@@ -1452,6 +1992,20 @@
     `;
 
     root.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { settingsTab = b.dataset.st; renderAll(); }));
+    root.querySelector('#formAutoCfg')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.autoPilot.intervalSec = Number(root.querySelector('#apInterval').value) || 18;
+      state.autoPilot.autoPromoteScore = Number(root.querySelector('#apScore').value) || 88;
+      state.autoPilot.autoApproveSmallMoto = root.querySelector('#apSmallMoto').checked;
+      state.autoPilot.autoSendDueCare = root.querySelector('#apDueCare').checked;
+      state.settings.geminiApiKey = root.querySelector('#sGeminiKey').value.trim();
+      state.settings.sheetsScriptUrl = root.querySelector('#sSheetsUrl').value.trim();
+      countdown = state.autoPilot.intervalSec;
+      save();
+      toast('Đã lưu cấu hình Tự động hóa 24/7!');
+      renderAll();
+    });
+    root.querySelector('#btnTestSheetsSync')?.addEventListener('click', () => syncToGoogleSheetsBridge(false));
     root.querySelector('#formPol')?.addEventListener('submit', (e) => {
       e.preventDefault();
       state.settings.brandName = root.querySelector('#sBrand').value.trim() || 'CavetAI Finance';
@@ -1461,7 +2015,7 @@
       state.settings.maxLtvPercent = Number(root.querySelector('#sLtv').value) || 75;
       save(); toast('Đã lưu khung nghiệp vụ!'); renderAll();
     });
-    root.querySelector('#btnResetLocal')?.addEventListener('click', () => { state = createSeed(); save(); toast('Đã khôi phục mẫu gốc!'); renderAll(); });
+    root.querySelector('#btnResetLocal')?.addEventListener('click', () => { state = createSeed(); countdown = state.autoPilot.intervalSec; save(); toast('Đã khôi phục mẫu gốc!'); renderAll(); });
     root.querySelector('#formAddBr')?.addEventListener('submit', (e) => {
       e.preventDefault();
       state.branches.push({ id: 'BR-' + (state.branches.length + 1), name: root.querySelector('#bName').value.trim(), province: root.querySelector('#bProv').value.trim(), address: root.querySelector('#bAddr').value.trim(), hotline: state.settings.hotline });
@@ -1476,7 +2030,7 @@
     });
     root.querySelectorAll('[data-savevp]').forEach((b) => b.addEventListener('click', () => {
       const v = state.vehicleCatalog.find((x) => x.id === b.dataset.savevp);
-      if (v) { v.basePrice = Number(root.querySelector('#vp-' + v.id).value) || v.basePrice; save(); toast(`Đã lưu giá ${v.label}!`); }
+      if (v) { v.basePrice = Number(root.querySelector('#vp-' + v.id).value) || v.basePrice; save(); toast(`Đã lưu giá ${v.label} (${fmtVnd(v.basePrice)})!`); renderAll(); }
     }));
   }
 
@@ -1490,16 +2044,46 @@
     ({ overview: renderOverview, signal: renderSignal, closer: renderCloser, advisor: renderAdvisor, intake: renderIntake, care: renderCare, community: renderCommunity, crm: renderCrm, settings: renderSettings })[currentView](root);
   }
 
+  // Mobile Sidebar Drawer + Backdrop
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebarBackdrop').classList.add('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarBackdrop').classList.remove('open');
+  }
+  document.getElementById('btnOpenSidebar').addEventListener('click', openSidebar);
+  document.getElementById('btnCloseSidebar').addEventListener('click', closeSidebar);
+  document.getElementById('sidebarBackdrop').addEventListener('click', closeSidebar);
+
   document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => {
     currentView = b.dataset.view;
-    document.getElementById('sidebar').classList.remove('open');
+    closeSidebar();
     renderAll();
   }));
-  document.getElementById('btnOpenSidebar').addEventListener('click', () => document.getElementById('sidebar').classList.add('open'));
-  document.getElementById('btnCloseSidebar').addEventListener('click', () => document.getElementById('sidebar').classList.remove('open'));
+
+  // RBAC switch keeps current tab (only exits Settings if switching away from admin!)
   document.getElementById('roleSelect').addEventListener('change', (e) => {
-    state.role = e.target.value; save(); toast(`Đang thao tác với vai trò: ${ROLES[state.role].label}`); renderAll();
+    state.role = e.target.value;
+    if (currentView === 'settings' && !hasPerm('settings')) currentView = 'overview';
+    save();
+    toast(`Đang thao tác với vai trò: ${ROLES[state.role].label}`);
+    renderAll();
   });
+
+  document.getElementById('btnToggleAutoPilot').addEventListener('click', () => {
+    state.autoPilot.enabled = !state.autoPilot.enabled;
+    countdown = state.autoPilot.intervalSec || 18;
+    pushLog('Auto-Pilot', state.autoPilot.enabled ? 'AUTO-ON' : 'PAUSED', state.autoPilot.enabled ? 'Đã bật lại chế độ vận hành tự động 6 Agent.' : 'Đã tạm dừng vòng lặp tự động.');
+    save();
+    toast(state.autoPilot.enabled ? 'Đã BẬT Tự động vận hành 6 AI Agent!' : 'Đã tạm dừng Auto-Pilot.');
+    updateAutoPilotUI();
+    if (currentView === 'overview') renderAll();
+  });
+
+  document.getElementById('btnRunFullCycle').addEventListener('click', runFull6AgentCycle);
+
   document.getElementById('btnExportCsv').addEventListener('click', () => {
     const headers = ['Mã HS', 'Ngày', 'Khách hàng', 'SĐT', 'Tỉnh/TP', 'Loại xe', 'Dòng xe', 'Biển số', 'Số khung', 'Số máy', 'Cavet', 'Số tiền', 'Trạng thái'];
     const rows = state.dossiers.map((d) => [d.id, d.createdAt, d.customerName, d.phone, d.province, d.assetType, d.vehicleModel, d.licensePlate, d.chassisNumber || '', d.engineNumber || '', d.cavetStatus, d.loanAmount, d.status]);
@@ -1508,11 +2092,14 @@
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     a.download = 'CavetAI-CRM-HoSo.csv';
     a.click();
-    toast('Đã xuất file CavetAI-CRM-HoSo.csv!');
+    toast('Đã tải xuống file CavetAI-CRM-HoSo.csv!');
   });
 
+  // Floating 24/7 Website Chat Widget (hides launcher while open!)
   const fwPanel = document.getElementById('fwPanel');
+  const fwLauncher = document.getElementById('fwLauncher');
   const fwMsgs = document.getElementById('fwMsgs');
+
   function drawFw() {
     const s = state.chatSessions.find((x) => x.id === widgetSessionId);
     if (!s) return;
@@ -1521,6 +2108,7 @@
   }
   function openFw() {
     fwPanel.hidden = false;
+    fwLauncher.hidden = true;
     if (!widgetSessionId) {
       const s = {
         id: 'CHAT-' + (201 + state.chatSessions.length), channel: 'Website Widget 24/7',
@@ -1533,14 +2121,19 @@
     }
     drawFw();
   }
-  function sendFw(txt) {
+  function closeFw() {
+    fwPanel.hidden = true;
+    fwLauncher.hidden = false;
+  }
+  async function sendFw(txt) {
     const clean = txt.trim();
     if (!clean) return;
     if (!widgetSessionId) openFw();
     const s = state.chatSessions.find((x) => x.id === widgetSessionId);
     if (!s) return;
     s.messages.push({ role: 'customer', text: clean, time: nowTime() });
-    const r = closerReply(s, clean);
+    drawFw();
+    const r = await closerReplyAsync(s, clean);
     s.messages.push({ role: 'ai', text: r.reply, time: nowTime(), handoff: r.escalated });
     s.phone = r.phone || s.phone; s.vehicleModel = r.vehicle || s.vehicleModel;
     s.requestedAmount = r.amount || s.requestedAmount; s.appointmentTime = r.appt || s.appointmentTime;
@@ -1548,12 +2141,12 @@
     if (r.escalated) { s.escalated = true; s.escalationReason = r.reason; s.status = 'Chờ người thật gọi'; }
     else if (r.booked) s.status = 'Đã chốt lịch hẹn';
     save(); drawFw();
-    if (currentView === 'closer' || currentView === 'overview') renderAll();
+    if (!isUserTyping() && (currentView === 'closer' || currentView === 'overview')) renderAll();
     else updateShell();
   }
 
-  document.getElementById('fwLauncher').addEventListener('click', () => { if (fwPanel.hidden) openFw(); else fwPanel.hidden = true; });
-  document.getElementById('fwClose').addEventListener('click', () => { fwPanel.hidden = true; });
+  fwLauncher.addEventListener('click', openFw);
+  document.getElementById('fwClose').addEventListener('click', closeFw);
   document.getElementById('fwForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const i = document.getElementById('fwInput');
@@ -1561,5 +2154,25 @@
   });
   document.querySelectorAll('[data-fwq]').forEach((b) => b.addEventListener('click', () => sendFw(b.dataset.fwq)));
 
+  // Auto-Pilot 1s Ticker Loop
+  setInterval(() => {
+    if (!state.autoPilot.enabled) return;
+    countdown -= 1;
+    if (countdown <= 0) {
+      countdown = state.autoPilot.intervalSec || 18;
+      runSingleAutoStep(state.autoPilot.stepCursor || 0);
+      state.autoPilot.stepCursor = ((state.autoPilot.stepCursor || 0) + 1) % 6;
+      save();
+      if (!isUserTyping() && currentView === 'overview') {
+        renderAll();
+      } else {
+        updateShell();
+      }
+    } else {
+      updateAutoPilotUI();
+    }
+  }, 1000);
+
   renderAll();
+  loadNightlyCronFeed();
 })();

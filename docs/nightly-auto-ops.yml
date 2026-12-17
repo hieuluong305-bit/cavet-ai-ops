@@ -1,0 +1,41 @@
+name: CavetAI Nightly Signal Auto-Ops (01:00 VN)
+
+on:
+  schedule:
+    # 18:00 UTC = 01:00 sáng giờ Việt Nam (UTC+7) hằng ngày
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  nightly-signal-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Agent 01 Nightly Signal Scan (56 Groups)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SOCIAL_LISTENING_FEED_URL: ${{ secrets.SOCIAL_LISTENING_FEED_URL }}
+          GOOGLE_SHEETS_SCRIPT_URL: ${{ secrets.GOOGLE_SHEETS_SCRIPT_URL }}
+        run: node scripts/nightly-signal-cron.mjs
+
+      - name: Commit updated morning leads to GitHub Pages
+        run: |
+          git config user.name "CavetAI Auto-Pilot Bot"
+          git config user.email "cavetai-bot@users.noreply.github.com"
+          git add docs/live-signals.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(signal): auto nightly 56-group KHM scan"
+            git push
+          else
+            echo "No new signal updates to commit."
+          fi

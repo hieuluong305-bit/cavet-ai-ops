@@ -1,0 +1,51 @@
+{
+  "generatedAt": "16:16 17/12",
+  "generatedIso": "2026-12-17T09:16:24.165Z",
+  "groupsScanned": 56,
+  "engine": "Scheduled Nightly Signal Engine",
+  "source": "nightly-cron",
+  "leads": [
+    {
+      "id": "CRON-20261217-1",
+      "scannedAt": "01:12 (17/12/2026)",
+      "groupName": "Cộng Đồng Chủ Xe VinFast VF5 & VF8",
+      "customerName": "Đặng Quốc Cường",
+      "province": "Cần Thơ",
+      "assetType": "Cavet Ô tô",
+      "vehicleModel": "VinFast VF5 Plus 2024",
+      "requestedAmount": 240000000,
+      "signalScore": 88,
+      "postExcerpt": "Ở Ninh Kiều Cần Thơ có nhận hỗ trợ vay bằng cavet xe điện VinFast VF5 2024 chính chủ khoảng 240tr không giữ xe không anh em?",
+      "draftGreeting": "Chào anh/chị Cường, với VinFast VF5 Plus 2024 tại Cần Thơ, bên em hỗ trợ vay cavet tới 240 triệu, giải ngân 1–2 giờ, chỉ giữ cavet không giữ xe. Anh/chị nhắn SĐT Zalo em gửi bảng góp gói 240 triệu nhé!",
+      "status": "Chờ duyệt gửi"
+    },
+    {
+      "id": "CRON-20261217-2",
+      "scannedAt": "01:21 (17/12/2026)",
+      "groupName": "Hội Chủ Xe Mitsubishi Xpander Việt Nam",
+      "customerName": "Nguyễn Minh Quân",
+      "province": "Đồng Nai",
+      "assetType": "Cavet Ô tô",
+      "vehicleModel": "Mitsubishi Xpander 2023",
+      "requestedAmount": 260000000,
+      "signalScore": 93,
+      "postExcerpt": "Anh em Biên Hòa hỏi gấp, xe Xpander 2023 chính chủ cavet gốc đủ cần xoay 260tr nhập hàng cuối tháng, chỗ nào không giữ xe duyệt trong buổi sáng ạ?",
+      "draftGreeting": "Chào anh/chị Quân, với Mitsubishi Xpander 2023 tại Đồng Nai, bên em hỗ trợ vay cavet tới 260 triệu, giải ngân 1–2 giờ, chỉ giữ cavet không giữ xe. Anh/chị nhắn SĐT Zalo em gửi bảng góp gói 260 triệu nhé!",
+      "status": "Chờ duyệt gửi"
+    },
+    {
+      "id": "CRON-20261217-3",
+      "scannedAt": "01:30 (17/12/2026)",
+      "groupName": "Hội SH Việt Nam · TP.HCM",
+      "customerName": "Lê Thanh Hằng",
+      "province": "TP.HCM",
+      "assetType": "Cavet Xe máy",
+      "vehicleModel": "Honda SH 160i 2024",
+      "requestedAmount": 42000000,
+      "signalScore": 91,
+      "postExcerpt": "Mình ở Phú Nhuận có xe SH 160i 2024 chính chủ muốn vay nhanh 42 triệu bằng đăng ký xe, vẫn đi làm hằng ngày, ai tư vấn rõ lãi phí giúp nhé.",
+      "draftGreeting": "Chào anh/chị Hằng, với Honda SH 160i 2024 tại TP.HCM, bên em hỗ trợ vay cavet tới 42 triệu, giải ngân 15–30 phút, chỉ giữ cavet không giữ xe. Anh/chị nhắn SĐT Zalo em gửi bảng góp gói 42 triệu nhé!",
+      "status": "Chờ duyệt gửi"
+    }
+  ]
+}
