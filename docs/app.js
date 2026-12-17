@@ -114,9 +114,11 @@
         geminiModel: 'gemini-4-hydrogen',
         sheetsScriptUrl: '',
         lastSheetsSyncAt: '',
+        telegramBotToken: '',
+        telegramChatId: '',
       },
       autoLogs: [
-        { time: nowTime(), agent: 'Hệ thống Auto-Pilot', status: 'SẴN SÀNG', text: 'Đã bật chế độ Tự động vận hành 6 AI Agent liên hoàn (chu kỳ 18 giây + lịch đêm 01:00 VN).' },
+        { time: nowTime(), agent: 'Hệ thống Auto-Pilot', status: 'SẴN SÀNG', text: 'Đã bật chế độ Tự động vận hành 6 AI Agent + Phễu Định Giá 15s + Chống Rớt Đơn 4 chạm.' },
       ],
       branches: [
         { id: 'BR-01', name: 'PGD Tân Bình', province: 'TP.HCM', address: '188 Cộng Hòa, Q. Tân Bình', manager: 'Trần Minh Khoa', hotline: '0908 688 101' },
@@ -200,7 +202,7 @@
           id: 'CHAT-201', channel: 'Fanpage Messenger', customerName: 'Đặng Minh Quân',
           phone: '0908451279', vehicleModel: 'Honda Air Blade 160 (2023)', requestedAmount: 22000000,
           appointmentTime: '10:30 hôm nay', branch: 'Quận Tân Bình, TP.HCM',
-          escalated: false, escalationReason: '', status: 'Đã chốt lịch hẹn',
+          escalated: false, escalationReason: '', grade: 'A', status: 'Đã chốt lịch hẹn',
           messages: [
             { role: 'customer', text: 'Shop ơi mình có con Air Blade 160 đời 2023 chính chủ muốn vay 22tr bằng cavet có giữ xe không?', time: '08:31' },
             { role: 'ai', text: 'Chào anh Quân! Với Honda Air Blade 160 đời 2023 chính chủ, bên em hỗ trợ vay từ 22–30 triệu, CHỈ GIỮ CAVET GỐC (không giữ xe, anh vẫn đi làm bình thường) và giải ngân 20–30 phút ạ. Anh đang ở khu vực nào và cho em xin SĐT để giữ suất thẩm định nhanh hôm nay nhé?', time: '08:31' },
@@ -213,7 +215,7 @@
           phone: '0973882104', vehicleModel: 'Mazda 3 Luxury 2020 (đang trả góp bank)', requestedAmount: 150000000,
           appointmentTime: 'Chờ cố vấn gọi lại', branch: 'Cầu Giấy, Hà Nội',
           escalated: true, escalationReason: 'Xe đang thế chấp ngân hàng / cavet photo có biên nhận — cần thẩm định đáo hạn & pháp lý chuyên sâu',
-          status: 'Chờ người thật gọi',
+          grade: 'B', status: 'Chờ người thật gọi',
           messages: [
             { role: 'customer', text: 'Chào bạn, xe Mazda 3 Luxury 2020 của mình đang trả góp ngân hàng chỉ có cavet photo có biên nhận thế chấp, muốn vay thêm 150tr hoặc đáo hạn được không? SĐT 0973882104', time: '09:10' },
             { role: 'ai', text: 'Chào chị Lan Anh! Trường hợp xe đang thế chấp ngân hàng cần kiểm tra dư nợ gốc và phương án đáo hạn/pháp lý riêng. Em đã chuyển hồ sơ KHẨN cho Chuyên viên Thẩm định Ô tô tại Cầu Giấy gọi trực tiếp vào số 0973882104 trong 5 phút tới ạ!', time: '09:10', handoff: true },
@@ -224,7 +226,7 @@
           phone: '0934118920', vehicleModel: 'Honda Winner X 2021 (không chính chủ)', requestedAmount: 12000000,
           appointmentTime: 'Chờ cố vấn gọi lại', branch: 'Thủ Dầu Một, Bình Dương',
           escalated: true, escalationReason: 'Xe không chính chủ / giấy viết tay — cần kiểm tra hồ sơ ủy quyền & xác minh trực tiếp',
-          status: 'Chờ người thật gọi',
+          grade: 'B', status: 'Chờ người thật gọi',
           messages: [
             { role: 'customer', text: 'Xe Winner X 2021 mua lại có giấy viết tay chưa sang tên chính chủ vay 12tr được không bạn? Số 0934118920 ở Bình Dương', time: '09:41' },
             { role: 'ai', text: 'Chào anh Khánh! Với xe mua lại chưa sang tên chính chủ, bên em vẫn có thể xem xét nếu có hợp đồng mua bán/ủy quyền hoặc xác minh nguồn gốc hợp lệ. Em đã chuyển thông tin cho Cố vấn PGD Thủ Dầu Một gọi lại số 0934118920 hướng dẫn chi tiết giúp anh nhé!', time: '09:41', handoff: true },
@@ -253,33 +255,53 @@
       ],
       dossiers: [
         {
-          id: 'HS-2026-001', createdAt: '15/12 16:40', zaloGroup: 'Zalo Tiếp Nhận - KV Miền Nam', advisorName: 'Trần Minh Khoa',
+          id: 'HS-2026-001', createdAt: '15/12 16:40', zaloGroup: 'CTV Gara 88 → Zalo Tiếp Nhận', advisorName: 'Trần Minh Khoa',
           customerName: 'Lê Văn Cường', phone: '0903771829', province: 'TP.HCM', assetType: 'Ô tô',
           vehicleModel: 'Kia Seltos 1.4 Luxury 2022', licensePlate: '51K-482.19', chassisNumber: 'RL4BT9F39N4011209', engineNumber: 'G4LDM88120',
-          cavetStatus: 'Chính chủ, gốc đủ', loanAmount: 250000000, status: 'Đã giải ngân', aiNotes: 'Bóc tách tự động từ nhóm Zalo, đủ ảnh cavet + CCCD',
+          cavetStatus: 'Chính chủ, gốc đủ', loanAmount: 250000000, status: 'Đã giải ngân', sourceKey: 'ctv', refCode: 'GARA88', aiNotes: 'CTV Gara 88 giới thiệu, đủ ảnh cavet + CCCD',
         },
         {
-          id: 'HS-2026-002', createdAt: '15/12 18:10', zaloGroup: 'Zalo Tiếp Nhận - KV Miền Bắc', advisorName: 'Nguyễn Thị Hạnh',
+          id: 'HS-2026-002', createdAt: '15/12 18:10', zaloGroup: 'Trang Định Giá 15s (FB Ads)', advisorName: 'Nguyễn Thị Hạnh',
           customerName: 'Đỗ Hoàng Long', phone: '0982615043', province: 'Hà Nội', assetType: 'Xe máy',
           vehicleModel: 'Honda SH Mode 2023', licensePlate: '29E2-914.55', chassisNumber: 'RLHJK0145PY002311', engineNumber: 'JK01E224019',
-          cavetStatus: 'Chính chủ, gốc đủ', loanAmount: 28000000, status: 'Đã giải ngân', aiNotes: 'Nhận chuyển khoản ngay, xe giữ lại đi làm',
+          cavetStatus: 'Chính chủ, gốc đủ', loanAmount: 28000000, status: 'Đã giải ngân', sourceKey: 'landing', aiNotes: 'Khách tự định giá 15s → giải ngân trong 25 phút',
         },
         {
-          id: 'HS-2026-003', createdAt: '16/12 09:05', zaloGroup: 'Zalo Tiếp Nhận - KV Miền Nam', advisorName: 'Trần Minh Khoa',
+          id: 'HS-2026-003', createdAt: '16/12 09:05', zaloGroup: 'Fanpage Messenger (Agent 02)', advisorName: 'Trần Minh Khoa',
           customerName: 'Đặng Minh Quân', phone: '0908451279', province: 'TP.HCM', assetType: 'Xe máy',
           vehicleModel: 'Honda Air Blade 160 2023', licensePlate: '59P3-228.74', chassisNumber: '', engineNumber: '',
-          cavetStatus: 'Chính chủ, gốc đủ', loanAmount: 22000000, status: 'Đang thẩm định', aiNotes: 'Từ lịch hẹn Giám đốc Chốt Đơn AI CHAT-201',
+          cavetStatus: 'Chính chủ, gốc đủ', loanAmount: 22000000, status: 'Đang thẩm định', sourceKey: 'fanpage', aiNotes: 'Từ lịch hẹn Giám đốc Chốt Đơn AI CHAT-201',
         },
         {
-          id: 'HS-2026-004', createdAt: '16/12 09:30', zaloGroup: 'Zalo Tiếp Nhận - KV Miền Trung', advisorName: 'Phạm Gia Bảo',
+          id: 'HS-2026-004', createdAt: '16/12 09:30', zaloGroup: 'Hội Nhóm Signal → Zalo Tiếp Nhận', advisorName: 'Phạm Gia Bảo',
           customerName: 'Huỳnh Tấn Tài', phone: '0905129844', province: 'Đà Nẵng', assetType: 'Ô tô',
           vehicleModel: 'Toyota Fortuner 2019', licensePlate: '43A-512.08', chassisNumber: '', engineNumber: '',
-          cavetStatus: 'Chính chủ, gốc đủ', loanAmount: 320000000, status: 'Chờ ký hợp đồng', aiNotes: 'Cố vấn gửi ảnh chụp cavet + ghi chú Zalo',
+          cavetStatus: 'Chính chủ, gốc đủ', loanAmount: 320000000, status: 'Chờ ký hợp đồng', sourceKey: 'signal', aiNotes: 'Cố vấn gửi ảnh chụp cavet + ghi chú Zalo',
         },
       ],
       zaloGroupFeed: [
         { sender: 'Phạm Gia Bảo (Cố vấn KV Miền Trung)', role: 'advisor', time: '09:30', text: 'Nhóm tạo giúp hồ sơ anh Huỳnh Tấn Tài 0905129844 Đà Nẵng, Fortuner 2019 biển 43A-512.08 cavet gốc chính chủ đề xuất 320 triệu, chờ ký HĐ.' },
         { sender: 'Agent Tiếp Nhận AI', role: 'agent', time: '09:30', text: '✅ Đã tự động nhập hồ sơ HS-2026-004 vào CRM (không ghi sổ gõ lại)!\n• Khách: Huỳnh Tấn Tài — 0905129844 (Đà Nẵng)\n• Tài sản: Toyota Fortuner 2019 | Biển: 43A-512.08\n• Đề xuất: 320.000.000đ | Trạng thái: Chờ ký hợp đồng.' },
+      ],
+      followUps: [
+        {
+          id: 'FU-701', leadId: 'DG-4109', customerName: 'Nguyễn Minh Tiến', phone: '0918334455',
+          vehicleModel: 'Toyota Vios E 2022', loanAmount: 200000000, grade: 'A', stage: 1,
+          nextTouch: 'Chạm 1 (+30p): Gửi Phiếu Báo Giá Minh Bạch', status: 'Đang bám đuổi',
+          message: 'Chào anh Tiến, em gửi lại Phiếu báo giá gói 200tr theo cavet Vios 2022 (không giữ xe, không gắn GPS, không phí trước). Anh xem rõ từng khoản rồi nhắn em giữ suất thẩm định tận nơi miễn phí nhé!',
+        },
+        {
+          id: 'FU-702', leadId: 'CHAT-198', customerName: 'Lê Thu Hà', phone: '0987665512',
+          vehicleModel: 'Honda SH 160i 2024', loanAmount: 42000000, grade: 'A', stage: 2,
+          nextTouch: 'Chạm 2 (+4h): Mời Thẩm Định Tận Nơi Miễn Phí', status: 'Đang bám đuổi',
+          message: 'Chào chị Hà, chiều nay chị bận việc ngại chạy qua PGD thì bên em có cố vấn ghé tận nơi kiểm tra cavet SH 160i miễn phí trong 20 phút, giải ngân ngay tài khoản chị luôn nhé!',
+        },
+        {
+          id: 'FU-703', leadId: 'SIG-095', customerName: 'Trần Quốc Hưng', phone: '0932119988',
+          vehicleModel: 'Mitsubishi Xpander 2021', loanAmount: 230000000, grade: 'A', stage: 3,
+          nextTouch: 'Chạm 3 (Ngày 2): Ưu Đãi Miễn Phí Hồ Sơ Hôm Nay', status: 'Đang bám đuổi',
+          message: 'Chào anh Hưng, hôm nay bên em đang có suất ưu tiên miễn phí thẩm định & duyệt siêu tốc 90 phút cho gói cavet Xpander 230tr. Anh có cần hỗ trợ kịp vòng vốn hôm nay không ạ?',
+        },
       ],
       careTasks: [
         {
@@ -303,19 +325,19 @@
       ],
       communityPartners: [
         {
-          id: 'COM-601', name: 'Anh Tuấn Gara 88', role: 'Chủ gara sửa ô tô', province: 'Bình Dương', phone: '0918224019',
-          channel: 'Nhóm Zalo Vay Tiền & Chủ Xe Miền Nam', referralsCount: 4, status: 'Đang mang về KHM',
-          inviteScript: 'Chào anh Tuấn Gara 88, em bên cộng đồng Hỗ trợ Vốn Chủ Xe Miền Nam. Nhiều chủ xe đại tu máy cần xoay vốn nhanh theo cavet không giữ xe — mời anh tham gia nhóm Zalo đối tác Gara để chia sẻ chính sách hoa hồng giới thiệu minh bạch nhé!',
+          id: 'COM-601', refCode: 'GARA88', name: 'Anh Tuấn Gara 88', role: 'Chủ gara sửa ô tô', province: 'Bình Dương', phone: '0918224019',
+          channel: 'Nhóm Zalo Vay Tiền & Chủ Xe Miền Nam', referralsCount: 4, pendingCommission: 3750000, paidCommission: 6000000, status: 'Đang mang về KHM',
+          inviteScript: 'Chào anh Tuấn Gara 88, em bên cộng đồng Hỗ trợ Vốn Chủ Xe Miền Nam. Nhiều chủ xe đại tu máy cần xoay vốn nhanh theo cavet không giữ xe — mời anh tham gia nhóm Zalo đối tác Gara để chia sẻ chính sách hoa hồng giới thiệu 1,5% thanh toán ngay trong ngày nhé!',
         },
         {
-          id: 'COM-602', name: 'Nguyễn Văn Sơn', role: 'Thợ độ xe & mua bán xe máy cũ', province: 'Hà Nội', phone: '0976105582',
-          channel: 'Nhóm Cộng Đồng Xe & Vốn Miền Bắc', referralsCount: 2, status: 'Đã vào nhóm',
-          inviteScript: 'Chào anh Sơn, thấy anh chuyên xe máy lướt khu vực Hà Nội. Mời anh tham gia nhóm Cộng Đồng Thợ Xe & Giải Pháp Vốn — duyệt cavet 20 phút, thưởng CTV thanh toán ngay trong ngày ạ!',
+          id: 'COM-602', refCode: 'THOSONHN', name: 'Nguyễn Văn Sơn', role: 'Thợ độ xe & mua bán xe máy cũ', province: 'Hà Nội', phone: '0976105582',
+          channel: 'Nhóm Cộng Đồng Xe & Vốn Miền Bắc', referralsCount: 2, pendingCommission: 1000000, paidCommission: 1500000, status: 'Đã vào nhóm',
+          inviteScript: 'Chào anh Sơn, thấy anh chuyên xe máy lướt khu vực Hà Nội. Mời anh dùng link định giá riêng (CTV THOSONHN) — duyệt cavet 20 phút, thưởng nóng 500k/xe máy & 1,5% xe ô tô thanh toán ngay trong ngày ạ!',
         },
         {
-          id: 'COM-603', name: 'Lâm Minh Trí', role: 'Admin hội mê xe bán tải miền Tây', province: 'Cần Thơ', phone: '0939881724',
-          channel: 'Zalo / Facebook', referralsCount: 0, status: 'Chờ duyệt kết bạn',
-          inviteScript: 'Chào anh Trí, bên em có gói ưu đãi riêng dành cho anh em chủ bán tải miền Tây cần vốn lưu động bằng cavet không giữ xe. Em kết bạn mời anh giao lưu trong nhóm cộng đồng nhé!',
+          id: 'COM-603', refCode: 'TRICLBMT', name: 'Lâm Minh Trí', role: 'Admin hội mê xe bán tải miền Tây', province: 'Cần Thơ', phone: '0939881724',
+          channel: 'Zalo / Facebook', referralsCount: 0, pendingCommission: 0, paidCommission: 0, status: 'Chờ duyệt kết bạn',
+          inviteScript: 'Chào anh Trí, bên em có gói ưu đãi riêng dành cho anh em chủ bán tải miền Tây cần vốn lưu động bằng cavet không giữ xe. Em kết bạn gửi anh link CTV riêng nhé!',
         },
       ],
       competitorIntel: [
@@ -344,13 +366,21 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         const seed = createSeed();
-        return {
+        const merged = {
           ...seed,
           ...parsed,
           autoPilot: { ...seed.autoPilot, ...(parsed.autoPilot || {}) },
           settings: { ...seed.settings, ...(parsed.settings || {}) },
           autoLogs: Array.isArray(parsed.autoLogs) ? parsed.autoLogs : seed.autoLogs,
+          followUps: Array.isArray(parsed.followUps) && parsed.followUps.length ? parsed.followUps : seed.followUps,
         };
+        merged.communityPartners = (merged.communityPartners || []).map((p, idx) => ({
+          refCode: p.refCode || ('CTV' + String(101 + idx)),
+          pendingCommission: Number(p.pendingCommission) || 0,
+          paidCommission: Number(p.paidCommission) || 0,
+          ...p,
+        }));
+        return merged;
       }
     } catch {}
     return createSeed();
@@ -360,6 +390,8 @@
   let selectedChatId = state.chatSessions[0]?.id || null;
   let chatFilter = 'ALL';
   let settingsTab = 'automation';
+  let careTab = 'followup';
+  let growthOutput = '';
   let widgetSessionId = null;
   let shouldScrollChatBottom = false;
   let countdown = state.autoPilot.intervalSec || 18;
@@ -580,6 +612,236 @@
     return '';
   }
 
+  function computeLeadGrade(item = {}) {
+    if (item.grade) return item.grade;
+    if (item.escalated || (item.cavetStatus && !item.cavetStatus.includes('Chính chủ'))) return 'B';
+    if (item.phone || (Number(item.signalScore) >= 88)) return 'A';
+    return 'C';
+  }
+
+  function gradeTagHtml(grade = 'A') {
+    const g = String(grade || 'A').toUpperCase();
+    if (g === 'A') return '<span class="grade-badge grade-A">⚡ HẠNG A · Gọi &lt;3p</span>';
+    if (g === 'B') return '<span class="grade-badge grade-B">★ HẠNG B · Ca khó</span>';
+    return '<span class="grade-badge grade-C">HẠNG C · Nuôi</span>';
+  }
+
+  async function sendTelegramAlert(title, lines = [], silent = true) {
+    const token = (state.settings.telegramBotToken || '').trim();
+    const chatId = (state.settings.telegramChatId || '').trim();
+    if (!token || !chatId) {
+      if (!silent) toast('Chưa nhập Telegram Bot Token & Chat ID ở mục Kết nối AI, Sheets & Tele!', true);
+      return false;
+    }
+    try {
+      const text = `🔥 ${title}\n` + lines.filter(Boolean).join('\n');
+      const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      pushLog('Telegram Alert', 'AUTO-PING', `Đã bắn chuông báo nổ đơn về Telegram Sale (${title}).`);
+      if (!silent) toast('Đã bắn chuông báo nổ đơn thử về Telegram của bạn!');
+      return true;
+    } catch (err) {
+      if (!silent) toast('Lỗi gửi Telegram: ' + err.message, true);
+      return false;
+    }
+  }
+
+  // Bộ xử lý 7 câu từ chối kinh điển ngành vay Cavet Việt Nam
+  function detectObjection(text = '', offer = null, phone = '') {
+    const l = text.toLowerCase();
+    const askPhone = phone ? `Anh/chị tiện khung giờ nào hôm nay em giữ suất thẩm định miễn phí cho SĐT ${phone} nhé?` : 'Anh/chị cho em xin SĐT Zalo em gửi bảng tính minh bạch từng đồng để mình đối chiếu ngay nhé!';
+    if (['gps', 'định vị', 'theo dõi', 'gắn chip'].some((k) => l.includes(k))) {
+      return {
+        key: 'GPS',
+        reply: `Dạ em khẳng định luôn: bên ${state.settings.brandName} TUYỆT ĐỐI KHÔNG gắn GPS xâm lấn hay theo dõi xe cá nhân của anh/chị ạ! Bên em chỉ giữ bản gốc Cavet và cấp giấy lưu hành hợp lệ để anh/chị đi lại riêng tư hoàn toàn. ${askPhone}`,
+      };
+    }
+    if (['f88', 'lãi cao', 'đắt', 'bên kia rẻ', 'lãi suất sao', 'mấy phần trăm'].some((k) => l.includes(k))) {
+      return {
+        key: 'RATE',
+        reply: `Dạ anh/chị so sánh kỹ là quá chuẩn luôn! Nhiều chỗ ngoài báo lãi thấp nhưng cộng phí quản lý, bảo hiểm, phí GPS rất cao. Bên em công khai trọn gói từ ${state.settings.monthlyRatePercent}%/tháng, nhận đủ 100% tiền giải ngân và KHÔNG thu phí trước — ${offer ? `gói ${fmtShort(offer.recommendedAmount)}/12T góp dự kiến ~${fmtVnd(offer.estimatedMonthly)}/tháng` : 'tính rõ từng đồng trên phiếu báo giá'}. ${askPhone}`,
+      };
+    }
+    if (['người thân', 'gọi gia đình', 'gọi vợ', 'gọi chồng', 'công ty', 'bảo mật', 'lộ thông tin'].some((k) => l.includes(k))) {
+      return {
+        key: 'PRIVACY',
+        reply: `Dạ anh/chị hoàn toàn yên tâm: bên em cam kết BẢO MẬT 100%, KHÔNG gọi thẩm định người thân, vợ/chồng hay cơ quan làm việc của anh/chị. Mọi trao đổi chỉ làm việc trực tiếp qua đúng SĐT/Zalo chính chủ của mình thôi ạ! ${askPhone}`,
+      };
+    }
+    if (['phí trước', 'đặt cọc', 'cọc trước', 'lừa đảo', 'phí hồ sơ', 'phí ẩn'].some((k) => l.includes(k))) {
+      return {
+        key: 'NO_UPFRONT_FEE',
+        reply: `Dạ cảnh giác vậy là rất đúng ạ! Bên em CAM KẾT 0đ PHÍ TRƯỚC — tuyệt đối không yêu cầu chuyển cọc hay phí làm hồ sơ qua mạng. Anh/chị gặp trực tiếp cố vấn kiểm tra hợp đồng rõ ràng, nhận đủ 100% tiền vào tài khoản rồi mới hoàn tất ạ! ${askPhone}`,
+      };
+    }
+    if (['công an', 'csgt', 'thổi phạt', 'giấy đi đường', 'lưu hành', 'kiểm tra giấy'].some((k) => l.includes(k))) {
+      return {
+        key: 'POLICE',
+        reply: `Dạ khi lưu giữ Cavet gốc, bên em cấp ngay bản sao y có xác nhận hợp lệ kèm giấy biên nhận lưu hành đúng quy định để anh/chị đi đường hoàn toàn yên tâm khi CSGT kiểm tra ạ! ${askPhone}`,
+      };
+    }
+    if (['ngại ra', 'bận quá', 'không đi được', 'xa quá', 'tận nơi', 'tại nhà'].some((k) => l.includes(k))) {
+      return {
+        key: 'DOORSTEP',
+        reply: `Dạ anh/chị không cần phải chạy ra cửa hàng đâu ạ! Bên em có dịch vụ Cố vấn qua tận nhà hoặc cơ quan thẩm định MIỄN PHÍ trong 30–60 phút, ký gọn và chuyển khoản ngay tại chỗ. ${askPhone}`,
+      };
+    }
+    if (['suy nghĩ', 'hỏi vợ', 'hỏi chồng', 'tham khảo', 'để xem', 'chưa vội', 'từ từ'].some((k) => l.includes(k))) {
+      return {
+        key: 'HESITATE',
+        createFollowUp: true,
+        reply: `Dạ vâng anh/chị cứ bàn bạc thoải mái cho chắc chắn ạ! Em đã lưu sẵn suất định giá ưu tiên ${offer ? fmtShort(offer.recommendedAmount) : ''} cho xe mình — em gửi trước Phiếu Báo Giá minh bạch qua Zalo để anh/chị cầm đối chiếu, khi nào cần xoay vốn gấp chỉ cần nhắn 1 câu là giải ngân ngay nhé!`,
+      };
+    }
+    return null;
+  }
+
+  function buildPublicLandingUrl({ src = 'fb_ads', ref = '' } = {}) {
+    const base = window.location.href.split('?')[0].replace(/index\.html$/i, '').replace(/\/?$/, '/');
+    const url = new URL('dinh-gia.html', base);
+    if (src) url.searchParams.set('src', src);
+    if (ref) url.searchParams.set('ref', ref.trim().toUpperCase());
+    return url.toString();
+  }
+
+  function downloadQuoteCardPng({ id = 'BG-2026', customerName = 'Quý khách', phone = '', assetSummary = 'Xe chính chủ', amount = 100000000, termMonths = 12, monthly = 9800000 }) {
+    const c = document.createElement('canvas');
+    c.width = 920; c.height = 580;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 920, 580);
+    ctx.fillStyle = '#0d6e52'; ctx.fillRect(0, 0, 920, 122);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(`${state.settings.brandName.toUpperCase()} — PHIẾU BÁO GIÁ MINH BẠCH`, 36, 56);
+    ctx.fillStyle = '#a7f3d0'; ctx.font = '18px sans-serif';
+    ctx.fillText(`Vay bằng Cavet Xe máy & Ô tô · Chỉ giữ Cavet gốc, KHÔNG giữ xe · Hotline: ${state.settings.hotline}`, 36, 94);
+
+    ctx.fillStyle = '#0f1f19'; ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(`Khách hàng: ${customerName}${phone ? '  ·  ' + phone : ''}`, 36, 170);
+    ctx.fillStyle = '#3d524a'; ctx.font = '19px sans-serif';
+    ctx.fillText(`Tài sản thẩm định: ${assetSummary}  ·  Mã phiếu: ${id}`, 36, 206);
+
+    ctx.fillStyle = '#ecfdf5'; ctx.fillRect(36, 234, 848, 146);
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.strokeRect(36, 234, 848, 146);
+
+    const m6 = estimateOffer(assetSummary, amount, 6).estimatedMonthly;
+    const m18 = estimateOffer(assetSummary, amount, 18).estimatedMonthly;
+
+    ctx.fillStyle = '#065f46'; ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('HẠN MỨC DUYỆT ĐỀ XUẤT', 60, 270);
+    ctx.fillText(`GÓP DỰ KIẾN (${termMonths} THÁNG)`, 370, 270);
+    ctx.fillText('PHƯƠNG ÁN KỲ HẠN KHÁC', 640, 270);
+
+    ctx.fillStyle = '#0d6e52'; ctx.font = 'bold 30px monospace';
+    ctx.fillText(fmtVnd(amount), 60, 316);
+    ctx.fillText('~' + fmtVnd(monthly), 370, 316);
+    ctx.fillStyle = '#064e3b'; ctx.font = '16px monospace';
+    ctx.fillText(`6T: ~${fmtVnd(m6)}/th`, 640, 304);
+    ctx.fillText(`18T: ~${fmtVnd(m18)}/th`, 640, 332);
+
+    ctx.fillStyle = '#065f46'; ctx.font = '15px sans-serif';
+    ctx.fillText(`Lãi/phí công khai · Tất toán trước hạn rõ ràng · Giải ngân chuyển khoản chính chủ`, 60, 360);
+
+    ctx.fillStyle = '#0f1f19'; ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('4 CAM KẾT VÀNG KHI GIẢI NGÂN:', 36, 424);
+    ctx.fillStyle = '#3d524a'; ctx.font = '17px sans-serif';
+    ctx.fillText('✓ Chỉ giữ Cavet gốc — Anh/chị vẫn chạy xe đi làm bình thường, có giấy lưu hành hợp lệ', 36, 458);
+    ctx.fillText('✓ KHÔNG gắn GPS xâm lấn xe · KHÔNG gọi điện làm phiền người thân hay cơ quan', 36, 488);
+    ctx.fillText('✓ KHÔNG thu bất kỳ khoản phí nào trước — Nhận đủ 100% tiền giải ngân trong ngày', 36, 518);
+    ctx.fillStyle = '#657b72'; ctx.font = '14px sans-serif';
+    ctx.fillText(`Hiệu lực báo giá: Hôm nay · Hỗ trợ thẩm định tận nơi miễn phí — Gọi ${state.settings.hotline}`, 36, 554);
+
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = `PhieuBaoGia-${id}.png`;
+    a.click();
+    toast(`Đã xuất ảnh Phiếu Báo Giá ${id} (PNG) — gửi thẳng Zalo khách ngay!`);
+  }
+
+  function downloadQrPosterPng({ url, refCode = '', channelLabel = 'Mã QR Gara / CTV' }) {
+    const c = document.createElement('canvas');
+    c.width = 720; c.height = 960;
+    const ctx = c.getContext('2d');
+    const renderPoster = (qrImg = null) => {
+      ctx.fillStyle = '#0d6e52'; ctx.fillRect(0, 0, 720, 960);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(36, 36, 648, 888);
+      ctx.fillStyle = '#0d6e52'; ctx.fillRect(36, 36, 648, 170);
+      ctx.fillStyle = '#a7f3d0'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(state.settings.brandName.toUpperCase() + ' · CHỈ GIỮ CAVET, KHÔNG GIỮ XE', 360, 86);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px sans-serif';
+      ctx.fillText('ĐỊNH GIÁ VAY CAVET 15 GIÂY', 360, 140);
+      ctx.font = '20px sans-serif';
+      ctx.fillText('Xe máy 3–50 triệu  ·  Ô tô 50 triệu–2 tỷ', 360, 180);
+
+      // QR Box
+      ctx.fillStyle = '#f4faf7'; ctx.fillRect(190, 244, 340, 340);
+      ctx.strokeStyle = '#0d6e52'; ctx.lineWidth = 4; ctx.strokeRect(190, 244, 340, 340);
+      if (qrImg) {
+        ctx.drawImage(qrImg, 210, 264, 300, 300);
+      } else {
+        ctx.fillStyle = '#0d6e52'; ctx.font = 'bold 20px sans-serif';
+        ctx.fillText('MỞ LINK ĐỊNH GIÁ 15 GIÂY', 360, 410);
+        ctx.font = '14px monospace';
+        ctx.fillText(url.slice(0, 46), 360, 442);
+      }
+
+      ctx.fillStyle = '#0f1f19'; ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('QUÉT CAMERA ZALO ĐỂ BIẾT NGAY HẠN MỨC', 360, 636);
+      ctx.fillStyle = '#3d524a'; ctx.font = '20px sans-serif';
+      ctx.fillText('✓ Không giữ xe · ✓ Không gắn GPS · ✓ Không phí trước', 360, 682);
+      ctx.fillText('✓ Giải ngân 15–30 phút · ✓ Bảo mật tuyệt đối', 360, 718);
+
+      ctx.fillStyle = '#ecfdf5'; ctx.fillRect(76, 754, 568, 128);
+      ctx.fillStyle = '#065f46'; ctx.font = 'bold 26px monospace';
+      ctx.fillText('HOTLINE 24/7: ' + state.settings.hotline, 360, 806);
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(refCode ? `MÃ ƯU TIÊN ĐỐI TÁC CTV: ${refCode}` : `KÊNH: ${channelLabel.toUpperCase()}`, 360, 848);
+
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = `Poster-QR-CavetAI-${refCode || 'Ads'}.png`;
+      a.click();
+      toast('Đã tải Poster QR in dán tại Gara / Tiệm xe!');
+    };
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => renderPoster(img);
+    img.onerror = () => renderPoster(null);
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=6&data=${encodeURIComponent(url)}`;
+  }
+
+  async function generateGrowthContentAsync({ format, segment, province, url }) {
+    const segMap = {
+      oto: 'chủ xe ô tô (Vios, Xpander, Accent, CX-5, Fortuner) cần xoay vốn 100 triệu – 1 tỷ',
+      xemay: 'chủ xe máy (SH, Vision, Air Blade, Exciter) cần vay gấp 10 – 50 triệu',
+      taixe: 'anh em tài xế công nghệ GrabCar / BeCar / XanhSM cần vốn lưu động vẫn chạy xe hằng ngày',
+      ctv: 'chủ gara sửa ô tô, thợ sửa xe máy, sale bán xe cũ kiếm thêm hoa hồng 500k–3tr/đơn',
+    };
+    const segDesc = segMap[segment] || segMap.oto;
+    if (state.settings.geminiApiKey) {
+      const aiTxt = await callGeminiDirect({
+        systemInstruction: `Bạn là Giám đốc Marketing & Sale thực chiến ngành vay bằng cavet xe máy & ô tô tại Việt Nam (${state.settings.brandName}, hotline ${state.settings.hotline}). Viết content tự nhiên, đánh trúng nỗi đau, cam kết CHỈ GIỮ CAVET KHÔNG GIỮ XE, KHÔNG GẮN GPS, KHÔNG PHÍ TRƯỚC, lách từ khóa nhạy cảm Facebook/TikTok và kết thúc bằng CTA bấm link định giá 15 giây: ${url}`,
+        promptText: `Hãy viết 1 mẫu "${format}" nhắm vào đối tượng: ${segDesc} tại khu vực ${province}. Ngắn gọn, tỷ lệ chuyển đổi ra SĐT cao nhất.`,
+      });
+      if (aiTxt) return aiTxt;
+    }
+
+    if (format === 'group') {
+      return `Mấy anh em ${province} hay hỏi chỗ xoay vốn nhanh bằng giấy đăng ký xe mà KHÔNG phải gửi bãi để vẫn đi làm hằng ngày — em chia sẻ kinh nghiệm chọn đúng chỗ đỡ mất phí oan:\n\n1. Hỏi thẳng từ đầu: Có giữ xe không? Có gắn định vị GPS không? (Chỗ nào đòi gắn GPS hay thu phí trước là né ngay!).\n2. Yêu cầu gửi Phiếu báo giá rõ từng đồng gốc + lãi/tháng trước khi ký.\n3. Kiểm tra xem có cấp giấy lưu hành hợp lệ để đi đường yên tâm không.\n\nAnh em nào đang đi xe thuộc nhóm ${segDesc} muốn biết trước xe mình được duyệt bao nhiêu mà ngại inbox bị gọi làm phiền thì bấm tự tra cứu miễn phí trong 15 giây ở đây (không giữ xe, bảo mật người thân):\n👉 ${url}\n\nCần hỗ trợ tận nơi tại ${province} gọi trực tiếp: ${state.settings.hotline}`;
+    }
+    if (format === 'tiktok') {
+      return `🎬 KỊCH BẢN TIKTOK / REELS 30 GIÂY (TỶ LỆ BẤM BIO CAO)\n\n[0–3s HOOK — Quay cận cảnh chìa khóa xe + giấy đăng ký]:\n"Đang đi xe máy / ô tô mà kẹt tiền gấp cuối tháng? Đừng dại mang xe đi cầm ngoài bãi mất phương tiện đi làm!"\n\n[4–12s NỖI ĐAU & GIẢI PHÁP]:\n"Với ${segDesc} tại ${province}, chỉ cần dùng bản gốc đăng ký xe là xoay ngay tới 75% giá trị xe — giải ngân 15 đến 30 phút, anh em VẪN CHẠY XE ĐI LÀM BÌNH THƯỜNG!"\n\n[13–22s XÓA 3 NỖI SỢ LỚN NHẤT]:\n"Bên mình cam kết 3 KHÔNG rõ ràng: Không giữ xe · Không gắn GPS theo dõi · Không gọi làm phiền người thân và 0đ phí trước!"\n\n[23–30s CTA KÉO CLICK]:\n"Muốn biết xe của mình định giá được bao nhiêu tiền trong 15 giây? Bấm ngay link ở đầu trang (Bio) để tự tính miễn phí nhé!"\n🔗 Link gắn Bio: ${url}`;
+    }
+    if (format === 'fb_ads') {
+      return `📣 MẪU CHẠY FACEBOOK ADS / MESSENGER ADS (${province.toUpperCase()})\n\nTIÊU ĐỀ (HEADLINE):\n⚡ Định giá Cavet xe trong 15s — Duyệt tới 75% · KHÔNG GIỮ XE\n\nNỘI DUNG CHÍNH:\nCần vốn xoay vòng nhanh tại ${province}? Dành riêng cho ${segDesc}:\n✅ CHỈ GIỮ ĐĂNG KÝ GỐC — Vẫn giữ xe đi làm, chạy dịch vụ bình thường\n✅ Giải ngân nhanh 15–30 phút (xe máy) | 1–2 giờ (ô tô) chuyển khoản đủ 100%\n✅ KHÔNG gắn GPS xâm lấn · KHÔNG gọi người thân · KHÔNG thu phí trước\n✅ Hỗ trợ thẩm định tận nhà / cơ quan MIỄN PHÍ trong ngày\n\n👇 Bấm "Tra cứu ngay" để tự tính hạn mức & góp hàng tháng trong 15 giây:\n👉 ${url}\n☎ Hotline 24/7: ${state.settings.hotline}`;
+    }
+    return `💬 MẪU NHẮN ZALO / RẢI COMMENT HỘI NHÓM (LÁCH CHÍNH SÁCH FB)\n\n"Anh/chị ở ${province} đang tìm phương án hỗ trợ tài chính theo giấy tờ xe (${segDesc}) mà vẫn giữ phương tiện đi lại thì nhắn Zalo em gửi bảng tính minh bạch nhé. Cam kết không giữ xe, không GPS, nhận đủ 100% trong ngày. Anh/chị tự xem thử hạn mức xe mình trước ở đây (mất 15 giây): ${url} — hoặc gọi ${state.settings.hotline} ạ!"`;
+  }
+
   async function closerReplyAsync(session, userText) {
     const ent = extractEntities(userText);
     const escReason = detectToughQuestion(userText);
@@ -589,11 +851,44 @@
     const branch = ent.province || session.branch || '';
     const appt = ent.appointmentHint || session.appointmentTime || '';
     const offer = estimateOffer(vehicle, amount, 12);
+    const objection = !escReason ? detectObjection(userText, offer, phone) : null;
+
+    // Nếu phát hiện khách chần chừ ("để suy nghĩ"), tự thêm vào Agent 05 Chống Rớt Đơn 4 chạm!
+    if (objection?.createFollowUp && !state.followUps.some((f) => f.customerName === session.customerName && f.status === 'Đang bám đuổi')) {
+      state.followUps.unshift({
+        id: 'FU-' + (701 + state.followUps.length),
+        leadId: session.id,
+        customerName: session.customerName,
+        phone: phone || 'Zalo/Fanpage',
+        vehicleModel: vehicle || offer.vehicleLabel,
+        loanAmount: amount || offer.recommendedAmount,
+        grade: phone ? 'A' : 'C',
+        stage: 1,
+        nextTouch: 'Chạm 1 (+30p): Gửi Phiếu Báo Giá Minh Bạch',
+        status: 'Đang bám đuổi',
+        message: `Chào anh/chị ${session.customerName.split(' ').slice(-1)[0]}, em gửi trước Phiếu báo giá minh bạch gói ${fmtShort(amount || offer.recommendedAmount)} cho ${vehicle || offer.vehicleLabel} (không giữ xe, không GPS, không phí trước). Khi nào tiện anh/chị nhắn em giữ suất thẩm định tận nơi miễn phí nhé!`,
+      });
+      pushLog('Agent 02 → 05', 'CHỐNG RỚT', `${session.customerName} nói cần suy nghĩ → Tự đưa vào chuỗi bám đuổi 4 chạm Agent 05.`);
+    }
+
+    // Nếu vừa xin được SĐT mới hoặc gặp câu khó -> bắn Telegram Alert nếu đã cấu hình!
+    if ((ent.phone && !session.phone) || escReason) {
+      sendTelegramAlert(
+        escReason ? 'CA KHÓ CẦN NGƯỜI THẬT GỌI NGAY' : 'NỔ SĐT KHÁCH HẠNG A (<3 PHÚT)',
+        [
+          `👤 Khách: ${session.customerName}`,
+          `📞 SĐT: ${phone || 'Đang xin thêm'}`,
+          `🚗 Xe: ${vehicle || offer.vehicleLabel} (${fmtShort(amount || offer.recommendedAmount)})`,
+          escReason ? `⚠️ Lý do: ${escReason}` : `🗓 Hẹn: ${appt || 'Gọi chốt lịch mang xe ngay!'}`,
+        ],
+        true
+      );
+    }
 
     // Thử gọi Gemini 4 Hydrogen thật nếu người dùng đã nhập GEMINI_API_KEY
     if (state.settings.geminiApiKey) {
       const liveText = await callGeminiDirect({
-        systemInstruction: `Bạn là Giám đốc Chốt Đơn AI 24/7 của ${state.settings.brandName}, tư vấn vay bằng cavet xe máy (3-50tr) & ô tô (50tr-2 tỷ), CHỈ GIỮ CAVET KHÔNG GIỮ XE. Trả lời ngắn gọn 2-3 câu, thân thiện như cố vấn dịch vụ. ${escReason ? 'Đây là CÂU KHÓ (' + escReason + '), hãy trấn an khách và báo đã chuyển chuyên viên thật gọi lại ngay.' : 'Báo định giá sơ bộ (~' + fmtShort(offer.valuation) + ', tối đa ' + fmtShort(offer.maxApproved) + ', góp 12T ~' + fmtVnd(offer.estimatedMonthly) + '/tháng), xin SĐT và chốt lịch hẹn mang xe.'}`,
+        systemInstruction: `Bạn là Giám đốc Chốt Đơn AI 24/7 của ${state.settings.brandName}, tư vấn vay bằng cavet xe máy (3-50tr) & ô tô (50tr-2 tỷ), CHỈ GIỮ CAVET KHÔNG GIỮ XE, KHÔNG GẮN GPS, KHÔNG GỌI NGƯỜI THÂN, KHÔNG PHÍ TRƯỚC. Trả lời ngắn gọn 2-3 câu, thân thiện như cố vấn dịch vụ. ${escReason ? 'Đây là CÂU KHÓ (' + escReason + '), hãy trấn an khách và báo đã chuyển chuyên viên thật gọi lại ngay.' : objection ? 'Khách đang có lo ngại/từ chối (' + objection.key + '), hãy giải tỏa dứt điểm nỗi sợ và khéo léo xin SĐT/chốt lịch.' : 'Báo định giá sơ bộ (~' + fmtShort(offer.valuation) + ', tối đa ' + fmtShort(offer.maxApproved) + ', góp 12T ~' + fmtVnd(offer.estimatedMonthly) + '/tháng), xin SĐT và chốt lịch hẹn mang xe.'}`,
         promptText: `Khách nhắn: "${userText}". Đã biết: SĐT=${phone || 'chưa'}, Xe=${vehicle || 'chưa'}, Lịch hẹn=${appt || 'chưa'}.`,
       });
       if (liveText) {
@@ -612,6 +907,12 @@
         reply: `Dạ cảm ơn anh/chị đã chia sẻ rõ tình trạng xe! Trường hợp này (${escReason.split('—')[0].trim()}) cần chuyên viên thẩm định kiểm tra trực tiếp để đưa phương án lợi nhất cho mình. Em đã chuyển KHẨN cho Cố vấn thật gọi lại ${phone ? 'số ' + phone + ' trong 5 phút tới' : '— anh/chị nhắn em SĐT ngay tại đây nhé'}!`,
       };
     }
+    if (objection) {
+      return {
+        escalated: false, reason: '', phone, vehicle: vehicle || offer.vehicleLabel, amount: amount || offer.recommendedAmount, branch, appt, booked: false,
+        reply: objection.reply,
+      };
+    }
     if (phone && appt) {
       return {
         escalated: false, reason: '', phone, vehicle: offer.vehicleLabel, amount: amount || offer.recommendedAmount, branch: branch || 'PGD gần nhất', appt, booked: true,
@@ -621,7 +922,7 @@
     if (phone) {
       return {
         escalated: false, reason: '', phone, vehicle: offer.vehicleLabel, amount: amount || offer.recommendedAmount, branch, appt, booked: false,
-        reply: `Dạ em đã ghi nhận SĐT ${phone}! Với ${offer.vehicleLabel}, bên em hỗ trợ tới ${fmtShort(offer.maxApproved)} (chỉ giữ cavet không giữ xe, góp 12T khoảng ${fmtVnd(offer.estimatedMonthly)}/tháng). Anh/chị tiện khung giờ nào hôm nay hoặc ngày mai chạy xe qua PGD để em đặt lịch ưu tiên nhé?`,
+        reply: `Dạ em đã ghi nhận SĐT ${phone}! Với ${offer.vehicleLabel}, bên em hỗ trợ tới ${fmtShort(offer.maxApproved)} (chỉ giữ cavet không giữ xe, góp 12T khoảng ${fmtVnd(offer.estimatedMonthly)}/tháng). Anh/chị tiện khung giờ nào hôm nay hoặc ngày mai chạy xe qua PGD (hoặc em qua tận nơi miễn phí) nhé?`,
       };
     }
     return {
@@ -784,9 +1085,24 @@
       return 'Agent 04 đang trực nhóm Zalo';
     }
 
-    // 4: Agent 5 Tự động gửi tin chăm sóc Zalo đến hạn
+    // 4: Agent 5 Tự động bám đuổi chống rớt đơn 4 chạm + gửi tin chăm sóc Zalo sau giải ngân
     if (step === 4) {
       if (state.autoPilot.autoSendDueCare) {
+        const fu = (state.followUps || []).find((f) => f.status === 'Đang bám đuổi' && Number(f.stage || 1) < 4);
+        if (fu) {
+          const touchLabels = [
+            '',
+            'Chạm 1 (+30p): Đã gửi Phiếu Báo Giá Minh Bạch',
+            'Chạm 2 (+4h): Đã mời Thẩm Định Tận Nơi Miễn Phí',
+            'Chạm 3 (Ngày 2): Đã gửi Ưu Đãi Miễn Phí Hồ Sơ',
+            'Chạm 4 (Ngày 3): Đã gửi tin giữ kết nối Zalo',
+          ];
+          fu.stage = Number(fu.stage || 1) + 1;
+          fu.nextTouch = touchLabels[fu.stage] || 'Hoàn tất 4 chạm';
+          if (fu.stage >= 4) fu.status = 'Đã đủ 4 chạm (Nuôi)';
+          pushLog('Agent 05 Chống Rớt', 'AUTO-FOLLOWUP', `Tự đẩy ${fu.customerName} (${fu.phone}) lên ${fu.nextTouch}.`);
+          return `Agent 05 bám đuổi ${fu.customerName} (Chạm ${fu.stage}/4)`;
+        }
         const due = state.careTasks.find((c) => c.status === 'Chờ gửi hôm nay');
         if (due) {
           due.status = 'Đã gửi Zalo';
@@ -794,21 +1110,21 @@
           return `Agent 05 tự gửi Zalo chăm sóc ${due.customerName}`;
         }
       }
-      pushLog('Agent 05 Zalo Care', 'SCHEDULED', 'Toàn bộ lịch nhắn Zalo hôm nay đã xử lý xong.');
-      return 'Agent 05 hoàn tất lịch Zalo hôm nay';
+      pushLog('Agent 05 Zalo Care', 'SCHEDULED', 'Toàn bộ lịch chống rớt đơn & chăm sóc Zalo đã xử lý xong.');
+      return 'Agent 05 hoàn tất lịch chống rớt & Zalo hôm nay';
     }
 
     // 5: Agent 6 Cộng đồng & Đồng bộ Google Sheets tự động
     const p = state.communityPartners.find((x) => x.status === 'Chờ duyệt kết bạn');
     if (p) {
       p.status = 'Đã vào nhóm';
-      pushLog('Agent 06 Cộng Đồng', 'AUTO-INVITE', `${p.name} (${p.province}) đã vào ${p.channel}.`);
-      return `Agent 06 kết nối thành công ${p.name}`;
+      pushLog('Agent 06 CTV Gara', 'AUTO-INVITE', `${p.name} (${p.province}) đã vào ${p.channel} · Mã CTV: ${p.refCode}.`);
+      return `Agent 06 kích hoạt CTV ${p.name} (${p.refCode})`;
     }
     if (state.settings.sheetsScriptUrl) {
       syncToGoogleSheetsBridge(true);
     }
-    pushLog('Agent 06 Cộng Đồng', 'MONITORING', `Đang theo dõi ${state.communityPartners.length} đối tác thợ/gara đa tỉnh & ${state.competitorIntel.length} tin đối thủ.`);
+    pushLog('Agent 06 CTV Gara', 'MONITORING', `Đang theo dõi ${state.communityPartners.length} đối tác thợ/gara đa tỉnh & ${state.competitorIntel.length} tin đối thủ.`);
     return 'Agent 06 đang giám sát cộng đồng & đối thủ';
   }
 
@@ -852,6 +1168,13 @@
   // KPIs & SHELL
   // ============================================================
   function computeKpis() {
+    const activeFollowUps = (state.followUps || []).filter((f) => f.status === 'Đang bám đuổi').length;
+    const totalReached = state.signalLeads.length + state.chatSessions.length + (state.followUps || []).length;
+    const gradeACount =
+      state.chatSessions.filter((s) => computeLeadGrade(s) === 'A').length +
+      state.signalLeads.filter((l) => l.signalScore >= 88).length +
+      (state.followUps || []).filter((f) => f.grade === 'A').length;
+    const totalPendingComm = (state.communityPartners || []).reduce((s, p) => s + Number(p.pendingCommission || 0), 0);
     return {
       activeGroups: state.groups.filter((g) => g.active).length,
       signalCount: state.signalLeads.length,
@@ -863,22 +1186,27 @@
       disbursedCount: state.dossiers.filter((d) => d.status === 'Đã giải ngân').length,
       disbursedVal: state.dossiers.filter((d) => d.status === 'Đã giải ngân').reduce((s, d) => s + Number(d.loanAmount || 0), 0),
       pipelineVal: state.dossiers.filter((d) => d.status !== 'Từ chối').reduce((s, d) => s + Number(d.loanAmount || 0), 0),
-      pendingCare: state.careTasks.filter((c) => c.status !== 'Đã gửi Zalo').length,
+      pendingCare: state.careTasks.filter((c) => c.status !== 'Đã gửi Zalo').length + activeFollowUps,
+      activeFollowUps,
       referrals: state.communityPartners.reduce((s, p) => s + Number(p.referralsCount || 0), 0),
       urgentIntel: state.competitorIntel.filter((i) => i.status === 'Cần phản ứng ngay').length,
+      totalReached,
+      gradeACount,
+      totalPendingComm,
     };
   }
 
   const VIEW_META = {
-    overview: { title: 'Tổng quan & Auto-Pilot 6 AI Agent', sub: 'Tự động quét 56 hội nhóm, trực chốt đơn 24/7, duyệt tư vấn, OCR cavet và chăm sóc Zalo' },
+    overview: { title: 'Tổng quan & Phễu Chốt Sale 6 AI Agent', sub: 'Theo dõi phễu chuyển đổi từ kéo khách → định giá 15s → chống rớt đơn → giải ngân thực tế' },
+    growth: { title: 'Xưởng Kéo Khách Tự Động, Link Định Giá 15s & Mã QR CTV', sub: 'Tạo link chạy Ads / TikTok / Gara, tải Poster QR in dán tiệm xe & AI tự viết content kéo khách hằng ngày' },
     signal: { title: 'Agent 01 · Signal (Quét Đêm 56 Hội Nhóm)', sub: 'Đọc hội nhóm ô tô & vay tiêu dùng mỗi đêm — sáng ra sẵn KHM & tin chào tự đẩy sang duyệt' },
-    closer: { title: 'Agent 02 · Giám Đốc Chốt Đơn AI (24/7)', sub: 'Trực Fanpage & Website 24/7 — xin SĐT, hẹn mang xe, câu khó tự chuyển người thật gọi lại' },
-    advisor: { title: 'Agent 03 · Agent Tư Vấn (Cố Vấn Duyệt HITL)', sub: 'Cố vấn xem định giá, chỉnh sửa và bấm DUYỆT mới gửi khách (an toàn tuyệt đối)' },
+    closer: { title: 'Agent 02 · Giám Đốc Chốt Đơn AI (24/7 + 7 Xử Lý Từ Chối)', sub: 'Phân hạng Lead A/B/C, xử lý 7 câu từ chối kinh điển, xin SĐT <3p & chuyển ca khó cho người thật' },
+    advisor: { title: 'Agent 03 · Agent Tư Vấn (Cố Vấn Duyệt + Xuất Ảnh Báo Giá PNG)', sub: 'Cố vấn xem định giá, xuất Phiếu Báo Giá PNG chuẩn ngân hàng & bấm DUYỆT mới gửi khách' },
     intake: { title: 'Agent 04 · Tiếp Nhận Nhóm Zalo & Vision OCR Ảnh Cavet', sub: 'Gửi ghi chú Zalo hoặc tải ảnh Cavet — AI đọc biển số, số khung, số máy nhập CRM tự động' },
-    care: { title: 'Agent 05 · Agent Chăm Sóc Khách Hàng Qua Zalo', sub: 'Tự hỏi thăm D+1 sau giải ngân, nhắc kỳ nhẹ nhàng T-3 & xin giới thiệu D+30' },
-    community: { title: 'Agent 06 · Agent Cộng Đồng & Tình Báo Đối Thủ', sub: 'Kết nối thợ xe & người mê xe nhiều tỉnh, mời nhóm Vay tiền thu KHM giới thiệu & tin đối thủ' },
+    care: { title: 'Agent 05 · Chống Rớt Đơn 4 Chạm & Chăm Sóc Zalo Sau Giải Ngân', sub: 'Tự bám đuổi khách hỏi giá chưa chốt (+30p → +4h → Ngày 2 → Ngày 3) & chăm sóc D+1 / T-3 / D+30' },
+    community: { title: 'Agent 06 · Mạng Lưới CTV Gara / Thợ Xe & Tình Báo Đối Thủ', sub: 'Cấp link định giá riêng (?ref=) cho từng gara/thợ xe, tự tính hoa hồng nóng 500k–1,5% & theo dõi đối thủ' },
     crm: { title: 'CRM Hồ Sơ Cavet Xe Máy & Ô Tô', sub: 'Đổi trạng thái Đã giải ngân tự kích hoạt lịch Zalo D+1, xuất CSV & đồng bộ Google Sheets' },
-    settings: { title: 'Kết Nối Tự Động 24/7, Định Giá Xe, Chi Nhánh & n8n', sub: 'Gắn Gemini API Key thật, Google Apps Script tự đồng bộ Sheets 24/7, bảng giá xe & 3 file n8n' },
+    settings: { title: 'Kết Nối Tự Động 24/7 (Gemini, Google Sheets, Chuông Telegram & n8n)', sub: 'Gắn Gemini API Key, Apps Script 24/7, Telegram báo nổ đơn <3 phút, bảng giá xe & 3 file n8n' },
   };
 
   function updateAutoPilotUI() {
@@ -900,6 +1228,8 @@
   function updateShell() {
     const k = computeKpis();
     document.getElementById('sidebarBrandName').textContent = state.settings.brandName;
+    const bgGrowth = document.getElementById('badge-growth');
+    if (bgGrowth) bgGrowth.textContent = '15s';
     document.getElementById('badge-signal').textContent = k.signalCount;
     document.getElementById('badge-closer').textContent = k.escalations || k.booked;
     document.getElementById('badge-closer').classList.toggle('urgent', k.escalations > 0);
@@ -913,7 +1243,7 @@
     document.getElementById('roleMeta').textContent = `${r.name} · ${r.label}`;
     document.getElementById('aiEngineMeta').textContent = state.settings.geminiApiKey
       ? `Gemini Live (${state.settings.geminiModel})`
-      : `Smart Engine · ${state.settings.sheetsScriptUrl ? 'Sheets Auto-Sync ✓' : 'Lưu cục bộ + CSV'}`;
+      : `Smart Engine · ${state.settings.telegramBotToken ? 'Tele Alert ✓' : state.settings.sheetsScriptUrl ? 'Sheets Sync ✓' : 'Sẵn sàng kéo khách'}`;
     document.getElementById('nav-settings').style.display = hasPerm('settings') ? '' : 'none';
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === currentView));
     updateAutoPilotUI();
@@ -925,11 +1255,39 @@
   function renderOverview(root) {
     const k = computeKpis();
     const escList = state.chatSessions.filter((c) => c.escalated && c.status === 'Chờ người thật gọi');
+    const rateA = k.totalReached ? Math.round((k.gradeACount / k.totalReached) * 100) : 0;
+    const rateBooked = k.gradeACount ? Math.min(100, Math.round(((k.booked + state.dossiers.length) / Math.max(1, k.gradeACount)) * 100)) : 0;
+    const rateDisbursed = state.dossiers.length ? Math.round((k.disbursedCount / state.dossiers.length) * 100) : 0;
+
+    // Tính doanh số hồ sơ theo nguồn kéo khách
+    const sourceBuckets = [
+      { key: 'ctv', label: 'CTV Gara / Thợ Xe (?ref=)', match: (d) => d.sourceKey === 'ctv' || (d.zaloGroup || '').toLowerCase().includes('ctv') || Boolean(d.refCode) },
+      { key: 'landing', label: 'Trang Định Giá 15 Giây (Ads/TikTok)', match: (d) => d.sourceKey === 'landing' || (d.zaloGroup || '').toLowerCase().includes('định giá') },
+      { key: 'signal', label: 'Hội Nhóm Signal (Quét Đêm)', match: (d) => d.sourceKey === 'signal' || (d.zaloGroup || '').toLowerCase().includes('signal') },
+      { key: 'fanpage', label: 'Fanpage Messenger & Widget 24/7', match: (d) => d.sourceKey === 'fanpage' || (d.zaloGroup || '').toLowerCase().includes('fanpage') || (d.zaloGroup || '').toLowerCase().includes('widget') },
+    ];
+    const sourceStats = sourceBuckets.map((b) => {
+      const list = state.dossiers.filter(b.match);
+      const val = list.reduce((s, d) => s + Number(d.loanAmount || 0), 0);
+      return { ...b, count: list.length, val };
+    });
+    const maxSrcVal = Math.max(1, ...sourceStats.map((s) => s.val));
+
     root.innerHTML = `
+      <div class="alert-banner alert-brand">
+        <div>
+          <strong>⚡ Đầu phễu Kéo Khách Tự Động đang sẵn sàng:</strong> Gửi link <strong>Trang Định Giá Cavet 15 Giây</strong> lên Facebook Ads, TikTok Bio, Zalo hoặc in Poster QR dán tại Gara để tự hút khách để lại SĐT 24/7!
+        </div>
+        <div class="toolbar">
+          <a href="./dinh-gia.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Mở Trang Định Giá 15s ↗</a>
+          <button class="btn btn-secondary btn-sm" data-jump="growth">Xưởng Kéo Khách &amp; Tạo Link CTV →</button>
+        </div>
+      </div>
+
       <section class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">KHM Sáng Từ Agent Signal</div>
-          <div class="kpi-value">${k.signalCount} <span style="font-size:12.5px;font-weight:500;color:var(--ink-muted)">(${k.hotSignals} nóng)</span></div>
+          <div class="kpi-label">KHM Sáng + Đang Bám Đuổi</div>
+          <div class="kpi-value">${k.signalCount} <span style="font-size:12.5px;font-weight:500;color:var(--ink-muted)">(+${k.activeFollowUps} chống rớt)</span></div>
           <div class="kpi-meta">Đang bật ${k.activeGroups}/${state.groups.length} hội nhóm quét đêm</div>
         </div>
         <div class="kpi-card">
@@ -940,12 +1298,12 @@
         <div class="kpi-card">
           <div class="kpi-label">Hàng Đợi Cố Vấn Duyệt</div>
           <div class="kpi-value">${k.pendingApprovals} chờ duyệt</div>
-          <div class="kpi-meta">Đã duyệt &amp; gửi: ${k.approvedSent} phương án</div>
+          <div class="kpi-meta">Đã duyệt &amp; gửi: ${k.approvedSent} · Hoa hồng CTV chờ: <span class="mono">${fmtShort(k.totalPendingComm)}</span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Tổng Giá Trị Hồ Sơ Cavet</div>
           <div class="kpi-value money">${fmtShort(k.pipelineVal)}</div>
-          <div class="kpi-meta">Đã giải ngân: ${fmtShort(k.disbursedVal)} (${k.disbursedCount} hồ sơ)</div>
+          <div class="kpi-meta">Đã giải ngân: <strong>${fmtShort(k.disbursedVal)}</strong> (${k.disbursedCount} hồ sơ)</div>
         </div>
       </section>
 
@@ -955,6 +1313,66 @@
           <button class="btn btn-danger btn-sm" data-jump="closer">Xử lý ngay →</button>
         </div>
       ` : ''}
+
+      <!-- PHỄU CHUYỂN ĐỔI & DOANH SỐ THEO NGUỒN -->
+      <div class="split-2">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Phễu Chuyển Đổi Ra Sale (Sales Funnel)</h2>
+              <p class="panel-desc">Đo chính xác khách đang rớt ở bước nào để tối ưu tỷ lệ giải ngân</p>
+            </div>
+            <span class="tag tag-brand">Tỷ lệ giải ngân: ${rateDisbursed}%</span>
+          </div>
+          <div class="panel-body">
+            <div class="funnel-grid">
+              <div class="funnel-step">
+                <span class="funnel-step-label">1. Tiếp cận / Hỏi giá</span>
+                <span class="funnel-step-val">${k.totalReached}</span>
+                <span class="funnel-step-rate">100% đầu phễu</span>
+              </div>
+              <div class="funnel-step">
+                <span class="funnel-step-label">2. Lead Hạng A (Nóng)</span>
+                <span class="funnel-step-val">${k.gradeACount}</span>
+                <span class="funnel-step-rate">${rateA}% đạt chuẩn gọi &lt;3p</span>
+              </div>
+              <div class="funnel-step">
+                <span class="funnel-step-label">3. Lịch hẹn / Hồ sơ</span>
+                <span class="funnel-step-val">${state.dossiers.length}</span>
+                <span class="funnel-step-rate">${rateBooked}% chốt mang xe</span>
+              </div>
+              <div class="funnel-step" style="background:var(--brand-soft);border-color:var(--brand-border)">
+                <span class="funnel-step-label" style="color:#065f46">4. Đã Giải Ngân</span>
+                <span class="funnel-step-val" style="color:var(--brand)">${k.disbursedCount}</span>
+                <span class="funnel-step-rate">${fmtShort(k.disbursedVal)} tiền ra</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Doanh Số Hồ Sơ Theo Kênh Kéo Khách</h2>
+              <p class="panel-desc">Biết ngay kênh nào mang lại tiền nhiều nhất để dồn lực</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" data-jump="growth">Tạo thêm link →</button>
+          </div>
+          <div class="panel-body">
+            ${sourceStats.map((s) => `
+              <div class="source-row">
+                <div class="source-meta">
+                  <strong>${esc(s.label)}</strong>
+                  <span class="mono" style="color:var(--brand);font-weight:700">${s.count} HS · ${fmtShort(s.val)}</span>
+                </div>
+                <div class="source-bar-track">
+                  <div class="source-bar-fill" style="width:${Math.max(6, Math.round((s.val / maxSrcVal) * 100))}%"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      </div>
 
       <section class="panel">
         <div class="panel-head">
@@ -968,11 +1386,11 @@
           <div class="agent-flow-grid">
             ${[
               ['signal', 'AGENT 01 · SIGNAL', `${k.activeGroups} hội nhóm`, 'Agent Tìm Khách (Quét Đêm)', 'Mỗi đêm đọc 50–60 hội nhóm ô tô, vay tiêu dùng. Khách ≥88 điểm tự đẩy sang Agent 3 duyệt.', `${k.signalCount} KHM sáng nay`],
-              ['closer', 'AGENT 02 · CLOSER 24/7', `${k.escalations} câu khó`, 'Giám đốc Chốt Đơn AI', 'Trực Fanpage & Website 24/7: tư vấn, xin SĐT, hẹn đưa xe. Đã chốt lịch tự lập hồ sơ CRM; câu khó chuyển người thật.', `${k.booked} lịch hẹn mang xe`],
-              ['advisor', 'AGENT 03 · HITL DUYỆT', `${k.pendingApprovals} chờ duyệt`, 'Agent Tư Vấn (Cố vấn duyệt)', 'Lập bảng định giá & trả góp dự kiến. Cố vấn xem, chỉnh sửa & bấm DUYỆT mới gửi khách.', `${k.approvedSent} đã gửi`],
+              ['closer', 'AGENT 02 · CLOSER 24/7', `${k.escalations} câu khó`, 'Giám đốc Chốt Đơn AI (+7 Từ Chối)', 'Phân hạng A/B/C, phản xạ 7 câu từ chối kinh điển (GPS, F88, bảo mật), xin SĐT & báo Telegram.', `${k.booked} lịch hẹn mang xe`],
+              ['advisor', 'AGENT 03 · HITL DUYỆT', `${k.pendingApprovals} chờ duyệt`, 'Agent Tư Vấn & Báo Giá PNG', 'Lập bảng định giá, xuất ảnh Phiếu Báo Giá minh bạch 1 chạm gửi Zalo & chờ Cố vấn bấm DUYỆT.', `${k.approvedSent} đã gửi`],
               ['intake', 'AGENT 04 · ZALO + OCR', `${state.dossiers.length} hồ sơ CRM`, 'Agent Tiếp Nhận & Vision OCR', 'Cố vấn nhắn nhóm Zalo hoặc tải ảnh Cavet → AI tự bóc tách nhập CRM, không ghi sổ gõ lại.', 'Đọc biển số, số khung, số máy'],
-              ['care', 'AGENT 05 · ZALO CARE', `${k.pendingCare} lịch Zalo`, 'Agent Chăm Sóc Khách Zalo', 'Tự tạo lịch D+1 khi hồ sơ giải ngân và tự động gửi Zalo hỏi thăm, nhắc kỳ T-3 & xin giới thiệu D+30.', 'Tự động gửi theo lịch'],
-              ['community', 'AGENT 06 · CỘNG ĐỒNG', `${k.referrals} KHM GT`, 'Agent Cộng Đồng & Đối Thủ', 'Kết nối thợ sửa xe, chủ gara, người mê xe đa tỉnh, mời nhóm Vay tiền thu khách & tin đối thủ.', `${k.urgentIntel} tin đối thủ khẩn`],
+              ['care', 'AGENT 05 · CHỐNG RỚT', `${k.activeFollowUps} bám đuổi`, 'Chống Rớt Đơn 4 Chạm & Zalo Care', 'Tự bám đuổi khách hỏi giá chưa chốt (+30p → +4h → Ngày 2 → Ngày 3) & chăm sóc D+1 / T-3 / D+30.', `${k.pendingCare} tác vụ chờ`],
+              ['community', 'AGENT 06 · CTV GARA', `${k.referrals} KHM GT`, 'Mạng Lưới CTV Gara & Đối Thủ', 'Cấp link định giá riêng (?ref=) cho từng gara/thợ xe, tự tính hoa hồng 500k–1,5% & tin đối thủ.', `HH chờ: ${fmtShort(k.totalPendingComm)}`],
             ].map(([id, step, pill, title, desc, foot]) => `
               <article class="agent-card" data-jump="${id}">
                 <div class="agent-card-top">
@@ -1018,7 +1436,7 @@
               <h2 class="panel-title">Nhật ký Tự động hóa (Auto-Pilot Live)</h2>
               <p class="panel-desc">Hiển thị từng thao tác 6 Agent tự thực hiện theo thời gian thực</p>
             </div>
-            <button class="btn btn-ghost btn-sm" data-jump="settings">Cài đặt AI / Sheets →</button>
+            <button class="btn btn-ghost btn-sm" data-jump="settings">Cài đặt AI / Tele →</button>
           </div>
           <div class="panel-body" style="padding:10px 16px;max-height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:9px">
             ${state.autoLogs.slice(0, 10).map((lg) => `
@@ -1035,6 +1453,180 @@
       </div>
     `;
     root.querySelectorAll('[data-jump]').forEach((el) => el.addEventListener('click', () => { currentView = el.dataset.jump; renderAll(); }));
+  }
+
+  // ============================================================
+  // NEW VIEW: XƯỞNG KÉO KHÁCH TỰ ĐỘNG, LINK CTV & CONTENT ĐA KÊNH
+  // ============================================================
+  function renderGrowth(root) {
+    const defaultUrl = buildPublicLandingUrl({ src: 'fb_ads', ref: '' });
+    root.innerHTML = `
+      <div class="alert-banner alert-brand">
+        <div>
+          <strong>🎯 Cỗ máy Kéo Khách Vay Cavet 24/7:</strong> Thay vì kêu khách "Inbox tư vấn", hãy thả link <strong>Trang Định Giá 15 Giây</strong> vào Facebook Ads, TikTok Bio, Hội nhóm &amp; in mã QR dán tại các Gara/Tiệm rửa xe — tỷ lệ ra SĐT cao gấp 3–5 lần!
+        </div>
+        <a href="./dinh-gia.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Mở Trang Định Giá 15s ↗</a>
+      </div>
+
+      <div class="split-equal">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">1. Bộ Tạo Link Kéo Khách &amp; Poster QR Dán Gara</h2>
+              <p class="panel-desc">Tự động gắn mã nguồn Ads / mã CTV để đo doanh số &amp; tính hoa hồng tự động</p>
+            </div>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:14px">
+            <div class="form-grid">
+              <div class="field">
+                <label>Nguồn kéo khách</label>
+                <select class="select" id="grSrc">
+                  <option value="fb_ads">Facebook Ads / Messenger Ads</option>
+                  <option value="tiktok">TikTok Bio / Reels</option>
+                  <option value="group">Đăng bài / Comment Hội nhóm FB</option>
+                  <option value="zalo">Zalo OA / Nhật ký Zalo Sale</option>
+                  <option value="qr_gara">In Mã QR dán tại Gara / Tiệm rửa xe</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Gắn mã CTV Gara / Thợ xe (tùy chọn)</label>
+                <select class="select" id="grRef">
+                  <option value="">— Khách trực tiếp công ty —</option>
+                  ${state.communityPartners.map((p) => `<option value="${esc(p.refCode)}">${esc(p.refCode)} · ${esc(p.name)} (${esc(p.province)})</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Link Định Giá 15 Giây sẵn sàng mang đi chạy Ads / gửi CTV:</label>
+              <div class="link-preview-box" id="grLinkOut">${esc(defaultUrl)}</div>
+            </div>
+
+            <div class="toolbar">
+              <button type="button" class="btn btn-primary" id="btnCopyGrLink">📋 Copy Link Kéo Khách</button>
+              <a id="btnOpenGrLink" href="${esc(defaultUrl)}" target="_blank" rel="noopener" class="btn btn-secondary">Mở thử như Khách ↗</a>
+              <button type="button" class="btn btn-secondary" id="btnDownloadQrPoster">🖨️ Tải Poster QR Dán Gara (PNG)</button>
+            </div>
+
+            <div class="excerpt-box" style="border-left-color:var(--brand)">
+              <strong>Chuông Báo Nổ Đơn Telegram (&lt;3 phút):</strong>
+              ${state.settings.telegramBotToken && state.settings.telegramChatId
+                ? '<span style="color:var(--brand);font-weight:700">✓ Đã kết nối Telegram!</span> Mọi khách để lại SĐT trên Trang Định Giá hoặc Agent 02 sẽ bắn về điện thoại Sale ngay lập tức.'
+                : 'Chưa gắn Bot Token — vào mục <strong>Kết nối AI, Sheets &amp; Tele</strong> (hoặc điền thẳng vào <code>Code.gs</code>) để điện thoại Sale reo ngay khi có khách lạ nhập SĐT!'}
+              <div style="margin-top:8px" class="toolbar">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnGrTestTele">🔔 Gửi thử chuông Telegram</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnGrGoSettings">Cấu hình Telegram &amp; Sheets →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">2. AI Máy In Content Kéo Khách Hằng Ngày</h2>
+              <p class="panel-desc">Tự soạn bài đăng lách chính sách FB, kịch bản TikTok 30s &amp; mẫu chạy Ads có sẵn link</p>
+            </div>
+            <span class="tag tag-brand">${state.settings.geminiApiKey ? 'Gemini 4 Live' : 'Kho mẫu tỷ lệ chốt cao'}</span>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
+            <form id="formGrowthContent" class="form-grid">
+              <div class="field">
+                <label>Định dạng Content</label>
+                <select class="select" id="gcFmt">
+                  <option value="group">Bài chia sẻ Hội Nhóm FB (Không bị xóa)</option>
+                  <option value="tiktok">Kịch bản TikTok / Reels 30 giây</option>
+                  <option value="fb_ads">Mẫu chạy Facebook Lead / Messenger Ads</option>
+                  <option value="zalo">Tin Zalo / Rải comment lách từ khóa</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Tệp khách mục tiêu</label>
+                <select class="select" id="gcSeg">
+                  <option value="oto">Chủ Ô Tô (Vios, Xpander, CX-5 · 100tr–1 tỷ)</option>
+                  <option value="xemay">Chủ Xe Máy (SH, Vision, AB · 10–50tr)</option>
+                  <option value="taixe">Tài xế công nghệ Grab / XanhSM</option>
+                  <option value="ctv">Tuyển CTV Gara / Thợ xe / Sale xe cũ</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Khu vực tập trung</label>
+                <input class="input" id="gcProv" value="TP.HCM &amp; Bình Dương" />
+              </div>
+              <div class="field" style="justify-content:flex-end">
+                <button type="submit" class="btn btn-primary" id="btnGenContent">⚡ AI Soạn Content Ngay</button>
+              </div>
+            </form>
+
+            <div class="field">
+              <label>Nội dung sẵn sàng đăng (đã gắn link tracking của bạn):</label>
+              <textarea class="textarea" id="gcOut" rows="10" placeholder="Bấm 'AI Soạn Content Ngay' để tạo bài đăng, kịch bản TikTok hoặc mẫu quảng cáo Facebook kéo khách về trang Định Giá 15 Giây...">${esc(growthOutput)}</textarea>
+            </div>
+            <div class="toolbar" style="justify-content:space-between">
+              <button type="button" class="btn btn-primary btn-sm" id="btnCopyGc">📋 Copy Nội Dung Đăng Ngay</button>
+              <span style="font-size:12px;color:var(--ink-muted)">Mẹo: Đăng 2 bài Hội nhóm + 1 Reels 30s mỗi ngày đều đặn sẽ có dòng đơn tự nhiên mỗi sáng!</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    `;
+
+    const refreshGrLink = () => {
+      const url = buildPublicLandingUrl({
+        src: root.querySelector('#grSrc').value,
+        ref: root.querySelector('#grRef').value,
+      });
+      root.querySelector('#grLinkOut').textContent = url;
+      root.querySelector('#btnOpenGrLink').href = url;
+      return url;
+    };
+
+    root.querySelector('#grSrc').addEventListener('change', refreshGrLink);
+    root.querySelector('#grRef').addEventListener('change', refreshGrLink);
+    root.querySelector('#btnCopyGrLink').addEventListener('click', () => {
+      const u = refreshGrLink();
+      navigator.clipboard?.writeText(u).catch(() => {});
+      toast('Đã copy Link Định Giá 15 Giây — thả ngay lên Ads/TikTok/Zalo!');
+    });
+    root.querySelector('#btnDownloadQrPoster').addEventListener('click', () => {
+      const srcEl = root.querySelector('#grSrc');
+      const url = refreshGrLink();
+      downloadQrPosterPng({
+        url,
+        refCode: root.querySelector('#grRef').value,
+        channelLabel: srcEl.options[srcEl.selectedIndex]?.text || 'QR Gara',
+      });
+    });
+    root.querySelector('#btnGrTestTele').addEventListener('click', () => {
+      sendTelegramAlert('TEST CHUÔNG NỔ ĐƠN CAVETAI', ['✅ Kết nối Telegram báo nổ đơn <3 phút hoạt động tốt!', `🔗 Link định giá: ${refreshGrLink()}`], false);
+    });
+    root.querySelector('#btnGrGoSettings').addEventListener('click', () => {
+      currentView = 'settings'; settingsTab = 'automation'; renderAll();
+    });
+
+    root.querySelector('#formGrowthContent').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = root.querySelector('#btnGenContent');
+      btn.disabled = true; btn.textContent = 'AI đang viết...';
+      const url = refreshGrLink();
+      growthOutput = await generateGrowthContentAsync({
+        format: root.querySelector('#gcFmt').value,
+        segment: root.querySelector('#gcSeg').value,
+        province: root.querySelector('#gcProv').value.trim() || 'Toàn quốc',
+        url,
+      });
+      root.querySelector('#gcOut').value = growthOutput;
+      btn.disabled = false; btn.textContent = '⚡ AI Soạn Content Ngay';
+      pushLog('Xưởng Kéo Khách', 'CONTENT READY', `Đã soạn mẫu content "${root.querySelector('#gcFmt').value}" gắn link Định Giá 15s.`);
+      save();
+      toast('Đã soạn xong content kéo khách chuẩn tỷ lệ ra đơn!');
+    });
+    root.querySelector('#btnCopyGc').addEventListener('click', () => {
+      const v = root.querySelector('#gcOut').value.trim();
+      if (!v) return toast('Hãy bấm AI Soạn Content Ngay trước nhé!', true);
+      navigator.clipboard?.writeText(v).catch(() => {});
+      toast('Đã copy bài viết — dán đăng ngay lên Facebook / TikTok / Zalo!');
+    });
   }
 
   function renderSignal(root) {
@@ -1200,14 +1792,14 @@
           <div class="session-list">
             ${filtered.map((s) => `
               <div class="session-item ${active?.id === s.id ? 'active' : ''} ${s.escalated && s.status === 'Chờ người thật gọi' ? 'escalated' : ''}" data-pick-chat="${esc(s.id)}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
                   <strong>${esc(s.customerName)}</strong>
-                  <span class="tag ${tagCls(s.status)}">${esc(s.status)}</span>
+                  ${gradeTagHtml(computeLeadGrade(s))}
                 </div>
                 <div style="font-size:12px;color:var(--ink-secondary)">${esc(s.channel)} · ${esc(s.vehicleModel || 'Đang hỏi xe')}</div>
-                <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-muted)">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--ink-muted);gap:6px">
                   <span class="mono">${esc(s.phone || 'Đang xin SĐT...')}</span>
-                  <span>${esc(s.appointmentTime || '')}</span>
+                  <span class="tag ${tagCls(s.status)}">${esc(s.status)}</span>
                 </div>
               </div>
             `).join('')}
@@ -1220,6 +1812,7 @@
               <div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                   <h2 class="panel-title">${esc(active.customerName)} (${esc(active.id)})</h2>
+                  ${gradeTagHtml(computeLeadGrade(active))}
                   <span class="tag ${tagCls(active.status)}">${esc(active.status)}</span>
                 </div>
                 <p class="panel-desc">SĐT: <strong class="mono">${esc(active.phone || 'Chưa có')}</strong> · Xe: <strong>${esc(active.vehicleModel || '—')}</strong> · Hẹn: <strong>${esc(active.appointmentTime || 'Chưa chốt')}</strong></p>
@@ -1243,10 +1836,14 @@
                 <div class="quick-prompts">
                   <button class="chip-btn" data-qsim="Mình có xe Honda Vision 2023 chính chủ vay 18tr bằng cavet có giữ xe không shop?">Hỏi vay Vision 2023</button>
                   <button class="chip-btn" data-qsim="Số mình 0918776543 ở Gò Vấp HCM, chiều nay 15h30 mình mang xe qua chi nhánh được không?">Gửi SĐT &amp; Chốt hẹn</button>
-                  <button class="chip-btn" data-qsim="Xe Toyota Vios 2021 đang trả góp ngân hàng có cavet photo muốn vay thêm 150tr được không? SĐT 0988112233">Câu khó: Thế chấp bank</button>
+                  <button class="chip-btn" data-qsim="Xe Toyota Vios 2021 đang trả góp ngân hàng có cavet photo muốn vay thêm 150tr được không? SĐT 0988112233">Ca khó: Thế chấp bank</button>
+                  <button class="chip-btn obj" data-qsim="Bên em vay cavet có gắn định vị GPS theo dõi xe không?">Từ chối: Sợ gắn GPS</button>
+                  <button class="chip-btn obj" data-qsim="Lãi suất bên em có cao hơn F88 hay cầm đồ ngoài không?">Từ chối: So giá F88</button>
+                  <button class="chip-btn obj" data-qsim="Có gọi điện cho người thân hay công ty không? Có thu phí trước không?">Từ chối: Bảo mật &amp; Phí</button>
+                  <button class="chip-btn obj" data-qsim="Để anh về hỏi vợ suy nghĩ thêm đã nhé">Từ chối: Để suy nghĩ</button>
                 </div>
                 <form id="formSimCust" class="composer-row">
-                  <input class="input" id="inpSimCust" placeholder="Nhập tin nhắn đóng vai KHÁCH HÀNG..." />
+                  <input class="input" id="inpSimCust" placeholder="Nhập tin nhắn đóng vai KHÁCH HÀNG (hỗ trợ 7 câu từ chối)..." />
                   <button type="submit" class="btn btn-primary" id="btnSimCustSend">Gửi vai Khách</button>
                 </form>
                 <form id="formSimHuman" class="composer-row" style="padding-top:6px;border-top:1px dashed var(--border-hairline)">
@@ -1273,8 +1870,8 @@
         id: 'CHAT-' + (201 + state.chatSessions.length), channel: 'Fanpage Messenger',
         customerName: 'Khách Fanpage #' + Math.floor(100 + Math.random() * 899),
         phone: '', vehicleModel: '', requestedAmount: 0, appointmentTime: '', branch: '',
-        escalated: false, escalationReason: '', status: 'Đang tư vấn AI',
-        messages: [{ role: 'ai', time: nowTime(), text: `Xin chào anh/chị! Em là Giám đốc Chốt Đơn AI của ${state.settings.brandName}, trực 24/7 vay bằng cavet xe máy & ô tô (chỉ giữ cavet, không giữ xe). Anh/chị đang đi dòng xe gì và dự kiến vay khoảng bao nhiêu ạ?` }],
+        escalated: false, escalationReason: '', grade: 'C', status: 'Đang tư vấn AI',
+        messages: [{ role: 'ai', time: nowTime(), text: `Xin chào anh/chị! Em là Giám đốc Chốt Đơn AI của ${state.settings.brandName}, trực 24/7 vay bằng cavet xe máy & ô tô (chỉ giữ cavet, không giữ xe, không gắn GPS). Anh/chị đang đi dòng xe gì và dự kiến vay khoảng bao nhiêu ạ?` }],
       };
       state.chatSessions.unshift(s); selectedChatId = s.id; chatFilter = 'ALL'; save(); renderAll();
     });
@@ -1293,6 +1890,7 @@
       active.phone = r.phone || active.phone; active.vehicleModel = r.vehicle || active.vehicleModel;
       active.requestedAmount = r.amount || active.requestedAmount; active.appointmentTime = r.appt || active.appointmentTime;
       active.branch = r.branch || active.branch;
+      active.grade = r.escalated ? 'B' : active.phone ? 'A' : 'C';
       if (r.escalated) { active.escalated = true; active.escalationReason = r.reason; active.status = 'Chờ người thật gọi'; toast('Phát hiện CÂU KHÓ — AI đã chuyển người thật gọi lại!', true); }
       else if (r.booked) { active.status = 'Đã chốt lịch hẹn'; toast('AI đã chốt lịch hẹn mang xe!'); }
       shouldScrollChatBottom = true;
@@ -1314,7 +1912,7 @@
         assetType: (active.requestedAmount || 0) > 55000000 ? 'Ô tô' : 'Xe máy',
         vehicleModel: active.vehicleModel || 'Xe cá nhân', licensePlate: 'Chờ chụp tại PGD',
         chassisNumber: '', engineNumber: '', cavetStatus: active.escalated ? 'Thẩm định chuyên sâu' : 'Chính chủ, gốc đủ',
-        loanAmount: active.requestedAmount || 25000000, status: 'Đang thẩm định', aiNotes: `Tạo từ phiên chốt đơn ${active.id}`,
+        loanAmount: active.requestedAmount || 25000000, status: 'Đang thẩm định', sourceKey: 'fanpage', aiNotes: `Tạo từ phiên chốt đơn ${active.id}`,
       });
       active.status = 'Đã chuyển Hồ sơ'; save(); toast(`Đã tạo hồ sơ ${id} trong CRM!`); renderAll();
     });
@@ -1327,7 +1925,7 @@
 
     root.innerHTML = `
       <div class="alert-banner alert-brand">
-        <div><strong>Agent Tư Vấn (HITL — Cố vấn xem &amp; bấm DUYỆT mới gửi khách)</strong><div style="font-size:12.5px;margin-top:2px">Không gửi sai lãi suất hay điều khoản — cố vấn kiểm soát 100% trước khi phát tin.</div></div>
+        <div><strong>Agent Tư Vấn (HITL — Duyệt &amp; Xuất Ảnh Báo Giá PNG Chuẩn Ngân Hàng)</strong><div style="font-size:12.5px;margin-top:2px">Bấm <strong>Xuất Ảnh Báo Giá PNG</strong> để gửi thẳng thẻ báo giá minh bạch qua Zalo khách → tăng tỷ lệ chốt hẹn lên gấp đôi!</div></div>
         <span class="tag tag-warn mono">${pending.length} chờ duyệt</span>
       </div>
       <div class="split-2">
@@ -1342,6 +1940,7 @@
                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                         <span class="mono" style="font-weight:700;color:var(--brand)">${esc(a.id)}</span>
                         <strong style="font-size:15px">${esc(a.customerName)}</strong>
+                        ${gradeTagHtml(a.proposedAmount > 500000000 ? 'B' : 'A')}
                         <span class="tag tag-sky">${esc(a.channel)}</span>
                       </div>
                       <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:3px">${esc(a.assetSummary)}</div>
@@ -1357,9 +1956,14 @@
                     <div class="field full"><label>Nội dung tư vấn AI soạn:</label><textarea class="textarea" id="ap-msg-${esc(a.id)}" rows="5">${esc(a.draftMessage)}</textarea></div>
                   </div>
                   <div class="toolbar" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--border-hairline)">
-                    ${canApprove
-                      ? `<button class="btn btn-primary" data-approve="${esc(a.id)}">✓ Bấm DUYỆT &amp; Gửi Khách Ngay</button><button class="btn btn-danger btn-sm" data-reject="${esc(a.id)}">Hủy phiếu</button>`
-                      : `<span class="tag tag-warn">Vai trò Sale không có quyền bấm duyệt — chuyển sang Cố vấn hoặc Giám đốc</span>`}
+                    <div class="toolbar">
+                      ${canApprove
+                        ? `<button class="btn btn-primary" data-approve="${esc(a.id)}">✓ DUYỆT &amp; Gửi Khách</button>`
+                        : `<span class="tag tag-warn">Vai trò Sale không có quyền bấm duyệt</span>`}
+                      <button type="button" class="btn btn-secondary btn-sm" data-png="${esc(a.id)}">📄 Xuất Ảnh Báo Giá PNG</button>
+                      <button type="button" class="btn btn-ghost btn-sm" data-copy-ap="${esc(a.id)}">Copy Zalo</button>
+                    </div>
+                    ${canApprove ? `<button class="btn btn-danger btn-sm" data-reject="${esc(a.id)}">Hủy phiếu</button>` : ''}
                   </div>
                 </article>
               `).join('') || '<div style="padding:20px;text-align:center;color:var(--ink-muted)">Tất cả phiếu tư vấn đã được duyệt xong!</div>'}
@@ -1407,6 +2011,21 @@
       pushLog('Agent 03 Tư Vấn', 'ĐÃ DUYỆT', `${a.advisorName} duyệt & gửi ${a.id} (${a.customerName}).`);
       save(); toast(`Cố vấn ${a.advisorName} đã DUYỆT & GỬI ${a.id}!`); renderAll();
     }));
+    root.querySelectorAll('[data-png]').forEach((b) => b.addEventListener('click', () => {
+      const a = state.approvals.find((x) => x.id === b.dataset.png);
+      if (!a) return;
+      const term = Number(root.querySelector('#ap-term-' + a.id)?.value || a.termMonths || 12);
+      const off = estimateOffer(a.assetSummary, a.proposedAmount, term);
+      downloadQuoteCardPng({
+        id: a.id, customerName: a.customerName, assetSummary: a.assetSummary,
+        amount: a.proposedAmount, termMonths: term, monthly: off.estimatedMonthly,
+      });
+    }));
+    root.querySelectorAll('[data-copy-ap]').forEach((b) => b.addEventListener('click', () => {
+      const txt = root.querySelector('#ap-msg-' + b.dataset.copyAp)?.value || '';
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      toast('Đã copy nội dung báo giá gửi Zalo!');
+    }));
     root.querySelectorAll('[data-revise]').forEach((b) => b.addEventListener('click', () => {
       const a = state.approvals.find((x) => x.id === b.dataset.revise);
       if (!a) return;
@@ -1414,7 +2033,7 @@
       const note = root.querySelector('#ap-note-' + a.id)?.value.trim() || 'nhấn mạnh giải ngân nhanh';
       const off = estimateOffer(a.assetSummary, a.proposedAmount, term);
       a.termMonths = term; a.estimatedMonthly = off.estimatedMonthly;
-      a.draftMessage = `Chào anh/chị ${a.customerName.split(' ').slice(-1)[0]}, em cập nhật lại gói vay ${fmtShort(a.proposedAmount)} theo cavet (${a.assetSummary}): kỳ hạn ${term} tháng, trả góp dự kiến ~${fmtVnd(off.estimatedMonthly)}/tháng, chỉ giữ cavet không giữ xe. Đặc biệt theo yêu cầu (${note}), bên em ưu tiên hỗ trợ ngay trong ngày ạ!`;
+      a.draftMessage = `Chào anh/chị ${a.customerName.split(' ').slice(-1)[0]}, em cập nhật lại gói vay ${fmtShort(a.proposedAmount)} theo cavet (${a.assetSummary}): kỳ hạn ${term} tháng, trả góp dự kiến ~${fmtVnd(off.estimatedMonthly)}/tháng, chỉ giữ cavet không giữ xe, không gắn GPS, không phí trước. Đặc biệt theo yêu cầu (${note}), bên em ưu tiên hỗ trợ ngay trong ngày ạ!`;
       save(); toast(`AI đã viết lại phiếu ${a.id}!`); renderAll();
     }));
     root.querySelectorAll('[data-reject]').forEach((b) => b.addEventListener('click', () => {
@@ -1598,52 +2217,184 @@
   }
 
   function renderCare(root) {
-    root.innerHTML = `
-      <div class="split-2">
-        <section class="panel">
-          <div class="panel-head"><h2 class="panel-title">Danh sách Nhắn Zalo Hỏi Thăm Khách (${state.careTasks.length})</h2></div>
-          <div class="panel-body">
-            <div class="lead-list">
-              ${state.careTasks.map((t) => `
-                <article class="lead-card">
-                  <div class="lead-card-header">
-                    <div>
-                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                        <span class="mono" style="font-weight:700;color:var(--brand)">${esc(t.id)}</span>
-                        <strong>${esc(t.customerName)}</strong>
-                        <span class="tag tag-sky">${esc(t.milestone)}</span>
-                        <span class="tag ${tagCls(t.status)}">${esc(t.status)}</span>
-                      </div>
-                      <div style="font-size:12px;color:var(--ink-muted);margin-top:3px">SĐT Zalo: <strong class="mono">${esc(t.phone)}</strong> · ${esc(t.vehicleModel)}</div>
-                    </div>
-                  </div>
-                  <textarea class="textarea" id="cm-${esc(t.id)}" rows="3">${esc(t.message)}</textarea>
-                  ${t.customerReply ? `<div class="excerpt-box" style="border-left-color:var(--brand)"><strong>Phản hồi Zalo:</strong> ${esc(t.customerReply)}</div>` : ''}
-                  <div class="toolbar" style="justify-content:space-between">
-                    <button class="btn btn-primary btn-sm" data-send-c="${esc(t.id)}">${t.status === 'Đã gửi Zalo' ? 'Gửi lại Zalo' : 'Gửi tin Zalo ngay'}</button>
-                    <div class="toolbar">
-                      <input class="input" id="cr-${esc(t.id)}" placeholder="Ghi nhận phản hồi khách..." style="width:190px;padding:6px 10px" />
-                      <button class="btn btn-secondary btn-sm" data-rep-c="${esc(t.id)}">Lưu</button>
-                    </div>
-                  </div>
-                </article>
-              `).join('')}
-            </div>
-          </div>
-        </section>
+    const activeFu = (state.followUps || []).filter((f) => f.status === 'Đang bám đuổi');
+    const stageTemplates = {
+      1: (f) => `Chào anh/chị ${f.customerName.split(' ').slice(-1)[0]}, em gửi lại Phiếu báo giá minh bạch gói ${fmtShort(f.loanAmount)} theo cavet ${f.vehicleModel} (không giữ xe, không gắn GPS, không phí trước). Anh/chị xem qua rồi nhắn em hỗ trợ nhé!`,
+      2: (f) => `Chào anh/chị ${f.customerName.split(' ').slice(-1)[0]}, nếu mình bận ngại ghé PGD thì chiều nay bên em có cố vấn qua tận nhà/cơ quan thẩm định miễn phí trong 30 phút cho xe ${f.vehicleModel}, ký gọn nhận tiền ngay ạ!`,
+      3: (f) => `Chào anh/chị ${f.customerName.split(' ').slice(-1)[0]}, hôm nay hệ thống đang mở suất ưu tiên miễn phí thẩm định & duyệt siêu tốc cho gói ${fmtShort(f.loanAmount)} cavet ${f.vehicleModel}. Anh/chị có cần xoay vốn kịp hôm nay không ạ?`,
+      4: (f) => `Chào anh/chị ${f.customerName.split(' ').slice(-1)[0]}, khi nào cần xoay vốn gấp theo cavet xe mà không giữ xe, anh/chị cứ nhắn lại Zalo này cho em nhé — luôn hỗ trợ ưu tiên không làm phiền anh/chị ạ!`,
+    };
+    const stageTitles = {
+      1: 'Chạm 1 (+30p): Gửi Phiếu Báo Giá Minh Bạch',
+      2: 'Chạm 2 (+4h): Mời Thẩm Định Tận Nơi Miễn Phí',
+      3: 'Chạm 3 (Ngày 2): Ưu Đãi Miễn Phí Hồ Sơ Hôm Nay',
+      4: 'Chạm 4 (Ngày 3): Giữ Kết Nối Zalo (Không Làm Phiền)',
+    };
 
-        <section class="panel">
-          <div class="panel-head"><h2 class="panel-title">AI Soạn Kịch Bản Chăm Sóc Zalo Mới</h2></div>
-          <div class="panel-body">
-            <form id="formCareNew" class="form-grid">
-              <div class="field full"><label>Hồ sơ CRM</label><select class="select" id="cDos">${state.dossiers.map((d) => `<option value="${esc(d.id)}">${esc(d.id)} — ${esc(d.customerName)} (${esc(d.vehicleModel)})</option>`).join('')}</select></div>
-              <div class="field full"><label>Mốc chăm sóc</label><select class="select" id="cMile"><option value="D+1 Hỏi thăm sau giải ngân">D+1 Hỏi thăm sau giải ngân</option><option value="T-3 Nhắc kỳ thanh toán nhẹ nhàng">T-3 Nhắc kỳ thanh toán nhẹ nhàng</option><option value="D+30 Xin giới thiệu & Tái vay">D+30 Xin giới thiệu bạn bè &amp; Tái vay</option></select></div>
-              <div class="field full"><button type="submit" class="btn btn-primary">AI Soạn Tin Chăm Sóc Zalo</button></div>
-            </form>
-          </div>
-        </section>
+    root.innerHTML = `
+      <div class="tabs-inline">
+        <button class="tab-btn ${careTab === 'followup' ? 'active' : ''}" data-ct="followup">🔥 1. Bám Đuổi Chống Rớt Đơn 4 Chạm (${activeFu.length} đang bám)</button>
+        <button class="tab-btn ${careTab === 'postcare' ? 'active' : ''}" data-ct="postcare">💬 2. Chăm Sóc Zalo Sau Giải Ngân (${state.careTasks.length})</button>
       </div>
+
+      ${careTab === 'followup' ? `
+        <div class="alert-banner alert-brand">
+          <div>
+            <strong>70% đơn vay Cavet được chốt ở lần nhắc thứ 2–4!</strong> Khách đã hỏi giá / định giá 15s nhưng chưa mang xe tới sẽ được AI bám đuổi tự động qua 4 chạm mềm mại — không bỏ sót khách.
+          </div>
+          <span class="tag tag-brand mono">${activeFu.length} khách đang nuôi</span>
+        </div>
+
+        <div class="split-2">
+          <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">Hàng đợi Bám Đuổi Chống Rớt Đơn (${(state.followUps || []).length})</h2></div>
+            <div class="panel-body">
+              <div class="lead-list">
+                ${(state.followUps || []).map((f) => `
+                  <article class="lead-card">
+                    <div class="lead-card-header">
+                      <div>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                          <span class="mono" style="font-weight:700;color:var(--brand)">${esc(f.id)}</span>
+                          <strong>${esc(f.customerName)}</strong>
+                          ${gradeTagHtml(f.grade || 'A')}
+                          <span class="tag tag-sky">Chạm ${f.stage || 1}/4</span>
+                          <span class="tag ${tagCls(f.status)}">${esc(f.status)}</span>
+                        </div>
+                        <div style="font-size:12px;color:var(--ink-muted);margin-top:3px">SĐT: <strong class="mono">${esc(f.phone)}</strong> · ${esc(f.vehicleModel)} · <strong class="mono" style="color:var(--brand)">${fmtShort(f.loanAmount)}</strong></div>
+                        <div style="font-size:12px;color:#065f46;font-weight:600;margin-top:2px">${esc(f.nextTouch || stageTitles[f.stage || 1])}</div>
+                      </div>
+                    </div>
+                    <textarea class="textarea" id="fum-${esc(f.id)}" rows="3">${esc(f.message)}</textarea>
+                    <div class="toolbar" style="justify-content:space-between">
+                      <div class="toolbar">
+                        <button class="btn btn-primary btn-sm" data-fu-next="${esc(f.id)}" ${f.status === 'Đã chốt lịch hẹn' ? 'disabled' : ''}>Gửi Chạm ${f.stage || 1} &amp; Lên Chạm Kế →</button>
+                        <button class="btn btn-secondary btn-sm" data-fu-win="${esc(f.id)}" ${f.status === 'Đã chốt lịch hẹn' ? 'disabled' : ''}>✓ Khách Đã Chốt (Lập CRM)</button>
+                      </div>
+                      <button class="btn btn-ghost btn-sm" data-fu-copy="${esc(f.id)}">Copy Zalo</button>
+                    </div>
+                  </article>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">Thêm Khách Hỏi Giá Chưa Chốt Vào Chuỗi 4 Chạm</h2></div>
+            <div class="panel-body">
+              <form id="formAddFu" class="form-grid">
+                <div class="field"><label>Tên khách</label><input class="input" id="fuName" required placeholder="VD: Đặng Văn Tùng" /></div>
+                <div class="field"><label>SĐT / Zalo</label><input class="input mono" id="fuPhone" required placeholder="0912334455" /></div>
+                <div class="field"><label>Dòng xe</label><input class="input" id="fuVeh" required placeholder="VD: Honda SH 150i 2023" /></div>
+                <div class="field"><label>Số tiền cần vay (VNĐ)</label><input class="input mono" id="fuAmt" type="number" step="1000000" value="40000000" /></div>
+                <div class="field full"><button type="submit" class="btn btn-primary">+ Đưa Vào Chuỗi Bám Đuổi 4 Chạm</button></div>
+              </form>
+              <div class="excerpt-box" style="margin-top:14px">
+                <strong>Lộ trình 4 chạm chuẩn tỷ lệ hồi sinh 35% đơn rớt:</strong><br>
+                • <strong>Chạm 1 (+30p):</strong> Gửi Phiếu Báo Giá minh bạch (không giữ xe, không phí trước).<br>
+                • <strong>Chạm 2 (+4h):</strong> Mời dịch vụ thẩm định tận nơi miễn phí.<br>
+                • <strong>Chạm 3 (Ngày 2):</strong> Nhắc suất ưu tiên duyệt siêu tốc trong ngày.<br>
+                • <strong>Chạm 4 (Ngày 3):</strong> Giữ kết nối lịch sự, chờ khách cần xoay vốn gọi lại.
+              </div>
+            </div>
+          </section>
+        </div>
+      ` : `
+        <div class="split-2">
+          <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">Danh sách Nhắn Zalo Hỏi Thăm Sau Giải Ngân (${state.careTasks.length})</h2></div>
+            <div class="panel-body">
+              <div class="lead-list">
+                ${state.careTasks.map((t) => `
+                  <article class="lead-card">
+                    <div class="lead-card-header">
+                      <div>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                          <span class="mono" style="font-weight:700;color:var(--brand)">${esc(t.id)}</span>
+                          <strong>${esc(t.customerName)}</strong>
+                          <span class="tag tag-sky">${esc(t.milestone)}</span>
+                          <span class="tag ${tagCls(t.status)}">${esc(t.status)}</span>
+                        </div>
+                        <div style="font-size:12px;color:var(--ink-muted);margin-top:3px">SĐT Zalo: <strong class="mono">${esc(t.phone)}</strong> · ${esc(t.vehicleModel)}</div>
+                      </div>
+                    </div>
+                    <textarea class="textarea" id="cm-${esc(t.id)}" rows="3">${esc(t.message)}</textarea>
+                    ${t.customerReply ? `<div class="excerpt-box" style="border-left-color:var(--brand)"><strong>Phản hồi Zalo:</strong> ${esc(t.customerReply)}</div>` : ''}
+                    <div class="toolbar" style="justify-content:space-between">
+                      <button class="btn btn-primary btn-sm" data-send-c="${esc(t.id)}">${t.status === 'Đã gửi Zalo' ? 'Gửi lại Zalo' : 'Gửi tin Zalo ngay'}</button>
+                      <div class="toolbar">
+                        <input class="input" id="cr-${esc(t.id)}" placeholder="Ghi nhận phản hồi khách..." style="width:190px;padding:6px 10px" />
+                        <button class="btn btn-secondary btn-sm" data-rep-c="${esc(t.id)}">Lưu</button>
+                      </div>
+                    </div>
+                  </article>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">AI Soạn Kịch Bản Chăm Sóc Zalo Mới</h2></div>
+            <div class="panel-body">
+              <form id="formCareNew" class="form-grid">
+                <div class="field full"><label>Hồ sơ CRM</label><select class="select" id="cDos">${state.dossiers.map((d) => `<option value="${esc(d.id)}">${esc(d.id)} — ${esc(d.customerName)} (${esc(d.vehicleModel)})</option>`).join('')}</select></div>
+                <div class="field full"><label>Mốc chăm sóc</label><select class="select" id="cMile"><option value="D+1 Hỏi thăm sau giải ngân">D+1 Hỏi thăm sau giải ngân</option><option value="T-3 Nhắc kỳ thanh toán nhẹ nhàng">T-3 Nhắc kỳ thanh toán nhẹ nhàng</option><option value="D+30 Xin giới thiệu & Tái vay">D+30 Xin giới thiệu bạn bè &amp; Tái vay</option></select></div>
+                <div class="field full"><button type="submit" class="btn btn-primary">AI Soạn Tin Chăm Sóc Zalo</button></div>
+              </form>
+            </div>
+          </section>
+        </div>
+      `}
     `;
+
+    root.querySelectorAll('[data-ct]').forEach((b) => b.addEventListener('click', () => { careTab = b.dataset.ct; renderAll(); }));
+    root.querySelectorAll('[data-fu-next]').forEach((b) => b.addEventListener('click', () => {
+      const f = (state.followUps || []).find((x) => x.id === b.dataset.fuNext);
+      if (!f) return;
+      const nextSt = Math.min(4, Number(f.stage || 1) + 1);
+      f.stage = nextSt;
+      f.nextTouch = stageTitles[nextSt];
+      f.message = stageTemplates[nextSt](f);
+      if (nextSt >= 4) f.status = 'Đã đủ 4 chạm (Nuôi)';
+      pushLog('Agent 05 Chống Rớt', 'FOLLOW-UP', `Đã gửi bám đuổi ${f.customerName} → chuyển sang Chạm ${nextSt}/4.`);
+      save(); toast(`Đã gửi & chuyển ${f.customerName} sang Chạm ${nextSt}/4!`); renderAll();
+    }));
+    root.querySelectorAll('[data-fu-win]').forEach((b) => b.addEventListener('click', () => {
+      const f = (state.followUps || []).find((x) => x.id === b.dataset.fuWin);
+      if (!f) return;
+      f.status = 'Đã chốt lịch hẹn';
+      const id = 'HS-2026-' + String(state.dossiers.length + 1).padStart(3, '0');
+      state.dossiers.unshift({
+        id, createdAt: 'Hôm nay ' + nowTime(), zaloGroup: 'Chống Rớt Đơn Agent 05', advisorName: ROLES[state.role].name,
+        customerName: f.customerName, phone: f.phone, province: 'TP.HCM',
+        assetType: Number(f.loanAmount) > 55000000 ? 'Ô tô' : 'Xe máy',
+        vehicleModel: f.vehicleModel, licensePlate: 'Chờ chụp tại PGD', chassisNumber: '', engineNumber: '',
+        cavetStatus: 'Chính chủ, gốc đủ', loanAmount: Number(f.loanAmount) || 30000000, status: 'Đang thẩm định',
+        sourceKey: 'landing', aiNotes: `Cứu đơn thành công tại Chạm ${f.stage}/4`,
+      });
+      pushLog('Agent 05 → CRM', 'CỨU ĐƠN THÀNH CÔNG', `${f.customerName} chốt lịch sau Chạm ${f.stage}/4 → Lập hồ sơ ${id}.`);
+      save(); toast(`Chúc mừng! Đã cứu đơn ${f.customerName} → lập hồ sơ ${id}!`); renderAll();
+    }));
+    root.querySelectorAll('[data-fu-copy]').forEach((b) => b.addEventListener('click', () => {
+      navigator.clipboard?.writeText(root.querySelector('#fum-' + b.dataset.fuCopy)?.value || '').catch(() => {});
+      toast('Đã copy tin bám đuổi gửi Zalo!');
+    }));
+    root.querySelector('#formAddFu')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = root.querySelector('#fuName').value.trim();
+      const phone = root.querySelector('#fuPhone').value.trim();
+      const veh = root.querySelector('#fuVeh').value.trim();
+      const amt = Number(root.querySelector('#fuAmt').value) || 40000000;
+      const obj = {
+        id: 'FU-' + (701 + (state.followUps || []).length), leadId: 'MANUAL', customerName: name, phone,
+        vehicleModel: veh, loanAmount: amt, grade: 'A', stage: 1,
+        nextTouch: stageTitles[1], status: 'Đang bám đuổi', message: '',
+      };
+      obj.message = stageTemplates[1](obj);
+      state.followUps.unshift(obj);
+      save(); toast(`Đã đưa ${name} vào chuỗi bám đuổi 4 chạm!`); renderAll();
+    });
+
     root.querySelectorAll('[data-send-c]').forEach((b) => b.addEventListener('click', () => {
       const t = state.careTasks.find((x) => x.id === b.dataset.sendC);
       if (t) { t.message = root.querySelector('#cm-' + t.id)?.value || t.message; t.status = 'Đã gửi Zalo'; save(); toast(`Đã gửi Zalo tới ${t.customerName}!`); renderAll(); }
@@ -1653,7 +2404,7 @@
       const v = root.querySelector('#cr-' + b.dataset.repC)?.value.trim();
       if (t && v) { t.customerReply = v; t.status = 'Khách có nhu cầu mới'; save(); toast('Đã lưu phản hồi khách!'); renderAll(); }
     }));
-    root.querySelector('#formCareNew').addEventListener('submit', (e) => {
+    root.querySelector('#formCareNew')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const d = state.dossiers.find((x) => x.id === root.querySelector('#cDos').value);
       const mile = root.querySelector('#cMile').value;
@@ -1670,44 +2421,67 @@
   }
 
   function renderCommunity(root) {
+    const totalPending = state.communityPartners.reduce((s, p) => s + Number(p.pendingCommission || 0), 0);
+    const totalPaid = state.communityPartners.reduce((s, p) => s + Number(p.paidCommission || 0), 0);
     root.innerHTML = `
+      <div class="alert-banner alert-brand">
+        <div>
+          <strong>🤝 Cỗ máy CTV Gara / Thợ Xe / Sale Xe Cũ (0đ chi phí Ads!):</strong> Mỗi đối tác được cấp <strong>1 Link Định Giá Riêng (<code>?ref=MÃ_CTV</code>)</strong> — khách bấm vào tự ghi nhận nguồn &amp; tự cộng hoa hồng (Xe máy: <strong>500k/đơn</strong> · Ô tô: <strong>1,5%</strong> tối thiểu 1,5tr).
+        </div>
+        <span class="tag tag-brand mono">Chờ CK: ${fmtShort(totalPending)} · Đã trả: ${fmtShort(totalPaid)}</span>
+      </div>
+
       <div class="split-equal">
         <div style="display:flex;flex-direction:column;gap:18px">
           <section class="panel">
-            <div class="panel-head"><h2 class="panel-title">Thêm Thợ Xe / Chủ Gara / Người Mê Xe Đa Tỉnh</h2></div>
+            <div class="panel-head"><h2 class="panel-title">Thêm CTV Thợ Xe / Chủ Gara / Sale Xe Cũ</h2></div>
             <div class="panel-body">
               <form id="formAddPart" class="form-grid">
                 <div class="field"><label>Họ tên / Tên Gara</label><input class="input" id="pName" required placeholder="VD: Gara Minh Phát" /></div>
+                <div class="field"><label>Mã CTV (?ref=)</label><input class="input mono" id="pRef" placeholder="Tự tạo nếu để trống" /></div>
                 <div class="field"><label>Tỉnh / TP</label><input class="input" id="pProv" required placeholder="VD: Đồng Nai" /></div>
-                <div class="field"><label>Vai trò</label><select class="select" id="pRole"><option>Chủ gara sửa ô tô</option><option>Thợ sửa &amp; độ xe máy</option><option>Admin hội mê xe / CLB</option></select></div>
-                <div class="field"><label>SĐT / Zalo</label><input class="input mono" id="pPhone" placeholder="0918223344" /></div>
-                <div class="field full"><button type="submit" class="btn btn-primary">Thêm &amp; Soạn Lời Mời Vào Nhóm Vay Tiền</button></div>
+                <div class="field"><label>Vai trò</label><select class="select" id="pRole"><option>Chủ gara sửa ô tô</option><option>Thợ sửa &amp; độ xe máy</option><option>Sale mua bán xe cũ</option><option>Admin hội mê xe / CLB</option></select></div>
+                <div class="field full"><label>SĐT / Zalo nhận hoa hồng</label><input class="input mono" id="pPhone" placeholder="0918223344" /></div>
+                <div class="field full"><button type="submit" class="btn btn-primary">+ Tạo Mã CTV, Link Riêng &amp; Soạn Lời Mời</button></div>
               </form>
             </div>
           </section>
 
           <section class="panel">
-            <div class="panel-head"><h2 class="panel-title">Mạng lưới Thợ &amp; Người Mê Xe (${state.communityPartners.length})</h2></div>
+            <div class="panel-head"><h2 class="panel-title">Mạng lưới CTV Gara &amp; Thợ Xe (${state.communityPartners.length})</h2></div>
             <div class="panel-body">
               <div class="lead-list">
-                ${state.communityPartners.map((p) => `
-                  <article class="lead-card">
-                    <div class="lead-card-header">
-                      <div>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                          <strong>${esc(p.name)}</strong><span class="tag tag-sky">${esc(p.province)}</span><span class="tag ${tagCls(p.status)}">${esc(p.status)}</span>
+                ${state.communityPartners.map((p) => {
+                  const refLink = buildPublicLandingUrl({ src: 'qr_gara', ref: p.refCode });
+                  return `
+                    <article class="lead-card">
+                      <div class="lead-card-header">
+                        <div>
+                          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                            <strong>${esc(p.name)}</strong>
+                            <span class="tag tag-brand mono">Mã: ${esc(p.refCode)}</span>
+                            <span class="tag tag-sky">${esc(p.province)}</span>
+                            <span class="tag ${tagCls(p.status)}">${esc(p.status)}</span>
+                          </div>
+                          <div style="font-size:12px;color:var(--ink-muted);margin-top:3px">${esc(p.role)} · <span class="mono">${esc(p.phone || '—')}</span></div>
+                          <div style="font-size:12px;margin-top:4px">
+                            HH chờ CK: <strong class="mono" style="color:var(--rose)">${fmtVnd(p.pendingCommission || 0)}</strong> ·
+                            Đã trả: <strong class="mono" style="color:var(--brand)">${fmtVnd(p.paidCommission || 0)}</strong>
+                          </div>
                         </div>
-                        <div style="font-size:12px;color:var(--ink-muted);margin-top:2px">${esc(p.role)} · <span class="mono">${esc(p.phone || '—')}</span></div>
+                        <span class="score-pill">${p.referralsCount} KHM GT</span>
                       </div>
-                      <span class="score-pill">${p.referralsCount} KHM GT</span>
-                    </div>
-                    <div class="excerpt-box">${esc(p.inviteScript)}</div>
-                    <div class="toolbar">
-                      <button class="btn btn-primary btn-sm" data-pref="${esc(p.id)}">+1 KHM giới thiệu (Đẩy Agent 3)</button>
-                      <button class="btn btn-secondary btn-sm" data-pjoin="${esc(p.id)}">Đã vào nhóm</button>
-                    </div>
-                  </article>
-                `).join('')}
+                      <div class="link-preview-box" style="padding:7px 10px;font-size:11.5px">Link CTV riêng: ${esc(refLink)}</div>
+                      <div class="excerpt-box">${esc(p.inviteScript)}</div>
+                      <div class="toolbar">
+                        <button class="btn btn-secondary btn-sm" data-pcopy-link="${esc(p.refCode)}">📋 Copy Link CTV</button>
+                        <button class="btn btn-primary btn-sm" data-pref="${esc(p.id)}">+1 Đơn Ô Tô (+2,25tr HH)</button>
+                        ${(p.pendingCommission || 0) > 0 ? `<button class="btn btn-secondary btn-sm" data-ppay="${esc(p.id)}">✓ Xác nhận Đã CK HH</button>` : ''}
+                        <button class="btn btn-ghost btn-sm" data-pjoin="${esc(p.id)}">Đã vào nhóm</button>
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
               </div>
             </div>
           </section>
@@ -1753,30 +2527,49 @@
       const prov = root.querySelector('#pProv').value.trim();
       const role = root.querySelector('#pRole').value;
       const phone = root.querySelector('#pPhone').value.trim();
+      const rawRef = root.querySelector('#pRef').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      const refCode = rawRef || ('CTV' + String(101 + state.communityPartners.length));
+      const link = buildPublicLandingUrl({ src: 'qr_gara', ref: refCode });
       state.communityPartners.unshift({
-        id: 'COM-' + (601 + state.communityPartners.length), name, role, province: prov, phone,
-        channel: `Nhóm Zalo Vay Tiền & Chủ Xe ${prov}`, referralsCount: 0, status: 'Chờ duyệt kết bạn',
-        inviteScript: `Chào ${name}, rất vui kết nối cùng anh/chị làm "${role}" tại ${prov}! Mời anh/chị vào nhóm Cộng Đồng Chủ Xe & Vốn — hỗ trợ khách cần vay cavet không giữ xe, hoa hồng CTV minh bạch thanh toán ngay trong ngày ạ!`,
+        id: 'COM-' + (601 + state.communityPartners.length), refCode, name, role, province: prov, phone,
+        channel: `Nhóm Zalo Vay Tiền & Chủ Xe ${prov}`, referralsCount: 0, pendingCommission: 0, paidCommission: 0, status: 'Chờ duyệt kết bạn',
+        inviteScript: `Chào ${name}, rất vui kết nối cùng anh/chị làm "${role}" tại ${prov}! Em gửi anh/chị link định giá riêng (mã ${refCode}): ${link} — khách bấm tự tính hạn mức vay cavet không giữ xe, cứ giải ngân là bên em CK hoa hồng nóng 500k–1,5% ngay trong ngày ạ!`,
       });
-      save(); toast(`Đã thêm ${name} và soạn xong lời mời!`); renderAll();
+      save(); toast(`Đã tạo CTV ${name} (Mã ${refCode}) + Link định giá riêng!`); renderAll();
     });
+    root.querySelectorAll('[data-pcopy-link]').forEach((b) => b.addEventListener('click', () => {
+      const link = buildPublicLandingUrl({ src: 'qr_gara', ref: b.dataset.pcopyLink });
+      navigator.clipboard?.writeText(link).catch(() => {});
+      toast(`Đã copy Link Định Giá riêng của CTV ${b.dataset.pcopyLink}!`);
+    }));
     root.querySelectorAll('[data-pjoin]').forEach((b) => b.addEventListener('click', () => {
       const p = state.communityPartners.find((x) => x.id === b.dataset.pjoin);
       if (p) { p.status = 'Đã vào nhóm'; save(); renderAll(); }
+    }));
+    root.querySelectorAll('[data-ppay]').forEach((b) => b.addEventListener('click', () => {
+      const p = state.communityPartners.find((x) => x.id === b.dataset.ppay);
+      if (!p || !p.pendingCommission) return;
+      const paidNow = p.pendingCommission;
+      p.paidCommission = (p.paidCommission || 0) + paidNow;
+      p.pendingCommission = 0;
+      pushLog('Agent 06 CTV Gara', 'ĐÃ TRẢ HH', `Đã CK hoa hồng ${fmtVnd(paidNow)} cho CTV ${p.name} (${p.refCode}).`);
+      save(); toast(`Đã xác nhận chuyển khoản ${fmtVnd(paidNow)} hoa hồng cho ${p.name}!`); renderAll();
     }));
     root.querySelectorAll('[data-pref]').forEach((b) => b.addEventListener('click', () => {
       const p = state.communityPartners.find((x) => x.id === b.dataset.pref);
       if (!p) return;
       p.referralsCount += 1; p.status = 'Đang mang về KHM';
+      p.pendingCommission = (p.pendingCommission || 0) + 2250000; // 1.5% của 150tr
       const off = estimateOffer('Toyota Vios 2021', 150000000, 12);
       state.approvals.unshift({
         id: 'APR-' + (301 + state.approvals.length), leadId: p.id, customerName: `KHM do ${p.name} giới thiệu #${p.referralsCount}`,
-        channel: 'Zalo (Cộng đồng GT)', assetSummary: `${off.vehicleLabel} (~${fmtShort(off.valuation)})`,
+        channel: `CTV ${p.refCode}`, assetSummary: `${off.vehicleLabel} (~${fmtShort(off.valuation)})`,
         proposedAmount: off.recommendedAmount, termMonths: 12, estimatedMonthly: off.estimatedMonthly,
-        draftMessage: `Chào anh/chị, em bên ${state.settings.brandName} được ${p.name} (${p.province}) giới thiệu hỗ trợ gói vay cavet ưu tiên không giữ xe. Anh/chị tiện lúc nào em tư vấn ngay nhé!`,
+        draftMessage: `Chào anh/chị, em bên ${state.settings.brandName} được đối tác ${p.name} (${p.province}) giới thiệu hỗ trợ gói vay cavet ưu tiên không giữ xe, không gắn GPS. Anh/chị tiện lúc nào em tư vấn ngay nhé!`,
         advisorName: '', approvedAt: '', status: 'Chờ cố vấn duyệt',
       });
-      save(); toast(`+1 KHM giới thiệu từ ${p.name} — đã đẩy sang Agent 3 duyệt!`); renderAll();
+      pushLog('Agent 06 → 03', 'ĐƠN CTV', `CTV ${p.name} (${p.refCode}) mang về +1 KHM Ô tô (+2,25tr hoa hồng chờ CK).`);
+      save(); toast(`+1 KHM từ ${p.name} — cộng 2,25tr hoa hồng & đẩy Agent 3 duyệt!`); renderAll();
     }));
     root.querySelector('#formIntel').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -1855,17 +2648,17 @@
   function renderSettings(root) {
     root.innerHTML = `
       <div class="tabs-inline">
-        <button class="tab-btn ${settingsTab === 'automation' ? 'active' : ''}" data-st="automation">1. Tự Động 24/7 (Gemini + Sheets)</button>
+        <button class="tab-btn ${settingsTab === 'automation' ? 'active' : ''}" data-st="automation">1. Tự Động 24/7 (AI + Sheets + Tele)</button>
         <button class="tab-btn ${settingsTab === 'policy' ? 'active' : ''}" data-st="policy">2. Khung Vay &amp; Chi Nhánh</button>
         <button class="tab-btn ${settingsTab === 'vehicles' ? 'active' : ''}" data-st="vehicles">3. Bảng Định Giá Xe (${state.vehicleCatalog.length})</button>
-        <button class="tab-btn ${settingsTab === 'n8n' ? 'active' : ''}" data-st="n8n">4. Workflow n8n &amp; Apps Script</button>
+        <button class="tab-btn ${settingsTab === 'n8n' ? 'active' : ''}" data-st="n8n">4. File Code.gs, Cron &amp; n8n</button>
       </div>
 
       ${settingsTab === 'automation' ? `
         <div class="split-equal">
           <section class="panel">
             <div class="panel-head">
-              <div><h2 class="panel-title">Cấu Hình Tự Động Hóa 6 Agent (Auto-Pilot)</h2><p class="panel-desc">Chạy liên hoàn không cần bấm tay từng bước</p></div>
+              <div><h2 class="panel-title">Cấu Hình Tự Động Hóa 6 Agent &amp; Báo Chuông Telegram</h2><p class="panel-desc">Chạy liên hoàn + bắn thông báo về điện thoại Sale trong 2 giây khi có SĐT khách</p></div>
               <span class="tag ${state.autoPilot.enabled ? 'tag-brand' : 'tag-warn'}">${state.autoPilot.enabled ? 'Đang chạy tự động' : 'Đang tạm dừng'}</span>
             </div>
             <div class="panel-body">
@@ -1889,31 +2682,40 @@
                 <div class="field full">
                   <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                     <input type="checkbox" id="apDueCare" ${state.autoPilot.autoSendDueCare ? 'checked' : ''} />
-                    <span>Tự động gửi lịch chăm sóc Zalo đến hạn (D+1, T-3) bên Agent 5</span>
+                    <span>Tự động đẩy bám đuổi Chống Rớt Đơn 4 chạm &amp; lịch chăm sóc Zalo đến hạn bên Agent 5</span>
                   </label>
                 </div>
                 <div class="field full">
-                  <label>Gemini API Key (để bật Gemini 4 Hydrogen + Vision OCR đọc ảnh Cavet thật 100%)</label>
+                  <label>Gemini API Key (bật Gemini 4 Hydrogen + Vision OCR đọc ảnh Cavet + viết content Ads)</label>
                   <input class="input mono" id="sGeminiKey" type="password" placeholder="AIza... (lưu cục bộ trên máy bạn, không gửi lên GitHub)" value="${esc(state.settings.geminiApiKey || '')}" />
                 </div>
                 <div class="field full">
-                  <label>Google Sheets Auto-Sync URL (Apps Script Web App — MIỄN PHÍ 24/7)</label>
+                  <label>Google Sheets Auto-Sync URL (Apps Script Web App v2 — MIỄN PHÍ 24/7)</label>
                   <input class="input mono" id="sSheetsUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(state.settings.sheetsScriptUrl || '')}" />
+                </div>
+                <div class="field">
+                  <label>Telegram Bot Token (Báo nổ đơn &lt;3p)</label>
+                  <input class="input mono" id="sTeleToken" type="password" placeholder="712345:AAH..." value="${esc(state.settings.telegramBotToken || '')}" />
+                </div>
+                <div class="field">
+                  <label>Telegram Chat ID nhóm Sale</label>
+                  <input class="input mono" id="sTeleChat" placeholder="-1001234567890" value="${esc(state.settings.telegramChatId || '')}" />
                 </div>
                 <div class="field full toolbar">
                   <button type="submit" class="btn btn-primary">Lưu cấu hình Tự động</button>
-                  <button type="button" class="btn btn-secondary" id="btnTestSheetsSync">Đẩy thử lên Google Sheets ngay</button>
+                  <button type="button" class="btn btn-secondary" id="btnTestSheetsSync">Đẩy thử Google Sheets</button>
+                  <button type="button" class="btn btn-secondary" id="btnTestTele">🔔 Gửi thử Telegram</button>
                 </div>
               </form>
             </div>
           </section>
 
           <section class="panel">
-            <div class="panel-head"><h2 class="panel-title">Cách chạy tự động thật 24/7 kể cả khi tắt máy</h2></div>
+            <div class="panel-head"><h2 class="panel-title">Cách chạy Kéo Khách &amp; Nổ Đơn 24/7 kể cả khi tắt máy</h2></div>
             <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--ink-secondary)">
-              <div class="excerpt-box"><strong>1. Quét đêm 01:00 VN tự động (GitHub Actions + script sẵn):</strong> Script quét đêm đã có sẵn tại <code>scripts/nightly-signal-cron.mjs</code>. Để GitHub tự chạy 01:00 mỗi đêm, tải file <code>nightly-auto-ops.yml</code> ở Tab 4 (hoặc copy từ <code>scripts/github-actions-nightly-auto-ops.yml</code>) vào đường dẫn <code>.github/workflows/nightly-auto-ops.yml</code> trên GitHub — sáng ra mở web là tự nạp KHM mới!</div>
-              <div class="excerpt-box"><strong>2. Đồng bộ tự động 6 tab Google Sheets (miễn phí 100%):</strong> Sang Tab <strong>4. Workflow n8n &amp; Apps Script</strong> → tải <code>Code.gs</code> dán vào <em>Tiện ích mở rộng → Apps Script</em> trong Google Sheet → Triển khai Web App (Anyone) rồi dán link <code>.../exec</code> vào ô bên trái.</div>
-              <div class="excerpt-box"><strong>3. Nhận tin nhắn Facebook Fanpage &amp; Zalo OA thật 24/7:</strong> GitHub Pages là trang web tĩnh nên không nhận trực tiếp Webhook từ Meta/Zalo. Bấm nút triển khai 1 chạm bên dưới để chạy sẵn Backend SQLite + Meta/Zalo/Telegram Webhook của repo này lên Render.com:<div style="margin-top:8px"><a href="https://render.com/deploy?repo=https://github.com/hieuluong305-bit/cavet-ai-ops" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Deploy Backend 24/7 lên Render.com ↗</a></div></div>
+              <div class="excerpt-box"><strong>1. Nhận Lead công khai từ Trang Định Giá 15s + Chuông Telegram 24/7 (0đ/tháng):</strong> Tải <code>Code.gs</code> ở Tab 4 dán vào Apps Script trên Google Sheet của bạn (điền sẵn <code>TELEGRAM_BOT_TOKEN</code> &amp; <code>TELEGRAM_CHAT_ID</code> trong đó để bảo mật) → Deploy Web App (Anyone) → dán link <code>.../exec</code> vào ô bên trái và file <code>docs/public-config.js</code> trên GitHub. Từ lúc đó khách lạ từ Facebook/TikTok/Gara nhập SĐT trên điện thoại của họ là nổ thẳng Google Sheets + reo Telegram Sale sau 2 giây!</div>
+              <div class="excerpt-box"><strong>2. Quét đêm 01:00 VN tự động (GitHub Actions):</strong> Script <code>scripts/nightly-signal-cron.mjs</code> đã sẵn sàng. Copy <code>nightly-auto-ops.yml</code> (Tab 4) thành <code>.github/workflows/nightly-auto-ops.yml</code> trên GitHub để sáng nào cũng tự có KHM mới.</div>
+              <div class="excerpt-box"><strong>3. Nhận tin nhắn Facebook Fanpage &amp; Zalo OA thật 24/7:</strong> Bấm 1 chạm triển khai sẵn Backend SQLite + Meta/Zalo/Telegram Webhook của repo này lên Render.com:<div style="margin-top:8px"><a href="https://render.com/deploy?repo=https://github.com/hieuluong305-bit/cavet-ai-ops" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Deploy Backend 24/7 lên Render.com ↗</a></div></div>
             </div>
           </section>
         </div>
@@ -1979,10 +2781,11 @@
         </section>
       ` : `
         <section class="panel">
-          <div class="panel-head"><h2 class="panel-title">Tải Xuống Apps Script, GitHub Actions Cron &amp; 3 Workflow n8n JSON</h2></div>
+          <div class="panel-head"><h2 class="panel-title">Tải Xuống Apps Script v2 (Sheets + Telegram), GitHub Actions Cron &amp; 3 Workflow n8n JSON</h2></div>
           <div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
-            <div class="excerpt-box"><strong>0A. Cầu nối Đồng bộ Tự động Google Sheets 6 tab (Miễn phí 24/7):</strong> <a href="./Code.gs" download>Tải Code.gs ↓</a></div>
+            <div class="excerpt-box"><strong>0A. Cầu nối v2 — Nhận Lead từ dinh-gia.html + Đồng bộ 6 tab Sheets + Chuông Telegram (Miễn phí 24/7):</strong> <a href="./Code.gs" download>Tải Code.gs ↓</a></div>
             <div class="excerpt-box"><strong>0B. Lịch quét đêm 01:00 VN tự động (GitHub Actions YAML):</strong> <a href="./nightly-auto-ops.yml" download>Tải nightly-auto-ops.yml ↓</a></div>
+            <div class="excerpt-box"><strong>0C. Trang Công Khai Kéo Khách (Định Giá Cavet 15 Giây):</strong> <a href="./dinh-gia.html" target="_blank" rel="noopener">Mở dinh-gia.html ↗</a></div>
             <div class="excerpt-box"><strong>1. Agent 1 Quét Đêm 56 Hội Nhóm (01:00 VN):</strong> <a href="./n8n/01_signal_nightly_scan_56_groups.json" download>Tải 01_signal_nightly_scan_56_groups.json ↓</a></div>
             <div class="excerpt-box"><strong>2. Agent 4 Cầu Nối Nhóm Zalo / Telegram OCR Cavet:</strong> <a href="./n8n/02_telegram_zalo_cavet_intake_ocr.json" download>Tải 02_telegram_zalo_cavet_intake_ocr.json ↓</a></div>
             <div class="excerpt-box"><strong>3. Agent 5 Chăm Sóc Zalo ZNS Tự Động (09:00 hằng ngày):</strong> <a href="./n8n/03_zalo_zns_post_disbursement_care.json" download>Tải 03_zalo_zns_post_disbursement_care.json ↓</a></div>
@@ -2000,12 +2803,17 @@
       state.autoPilot.autoSendDueCare = root.querySelector('#apDueCare').checked;
       state.settings.geminiApiKey = root.querySelector('#sGeminiKey').value.trim();
       state.settings.sheetsScriptUrl = root.querySelector('#sSheetsUrl').value.trim();
+      state.settings.telegramBotToken = root.querySelector('#sTeleToken').value.trim();
+      state.settings.telegramChatId = root.querySelector('#sTeleChat').value.trim();
       countdown = state.autoPilot.intervalSec;
       save();
-      toast('Đã lưu cấu hình Tự động hóa 24/7!');
+      toast('Đã lưu cấu hình Tự động hóa 24/7 & Telegram!');
       renderAll();
     });
     root.querySelector('#btnTestSheetsSync')?.addEventListener('click', () => syncToGoogleSheetsBridge(false));
+    root.querySelector('#btnTestTele')?.addEventListener('click', () => {
+      sendTelegramAlert('TEST CHUÔNG NỔ ĐƠN CAVETAI', ['✅ Kết nối Telegram Sale hoạt động tốt!', '📞 Khi khách để lại SĐT trên Trang Định Giá 15s, máy bạn sẽ reo ngay lập tức.'], false);
+    });
     root.querySelector('#formPol')?.addEventListener('submit', (e) => {
       e.preventDefault();
       state.settings.brandName = root.querySelector('#sBrand').value.trim() || 'CavetAI Finance';
@@ -2041,7 +2849,7 @@
     document.getElementById('topbarTitle').textContent = meta.title;
     document.getElementById('topbarSubtitle').textContent = meta.sub;
     const root = document.getElementById('appView');
-    ({ overview: renderOverview, signal: renderSignal, closer: renderCloser, advisor: renderAdvisor, intake: renderIntake, care: renderCare, community: renderCommunity, crm: renderCrm, settings: renderSettings })[currentView](root);
+    ({ overview: renderOverview, growth: renderGrowth, signal: renderSignal, closer: renderCloser, advisor: renderAdvisor, intake: renderIntake, care: renderCare, community: renderCommunity, crm: renderCrm, settings: renderSettings })[currentView](root);
   }
 
   // Mobile Sidebar Drawer + Backdrop
