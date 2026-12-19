@@ -178,13 +178,48 @@ const NIGHTLY_DISCOVERY_POOL = [
   },
 ];
 
-export async function agent1AnalyzeSignalPosts({ rawPosts = [], groups = [], settings = DEFAULT_POLICY, existingIds = [] }) {
-  const activeCount = groups.filter((g) => g.active).length || 56;
-  const targets = rawPosts.length > 0
-    ? rawPosts
-    : NIGHTLY_DISCOVERY_POOL.filter((item) => !existingIds.includes(item.customerName)).slice(0, 3);
+export function normalizeSocialPost(item = {}) {
+  const text = String(item.postExcerpt || item.text || item.message || item.postText || item.body || '').trim();
+  const userName =
+    (typeof item.user === 'object' && item.user?.name) ||
+    (typeof item.author === 'object' && item.author?.name) ||
+    item.customerName ||
+    item.authorName ||
+    '';
+  const groupName = String(
+    item.groupName || item.groupTitle || item.facebookUrl || item.source || 'Hội Nhóm Ô Tô & Vay Tiêu Dùng'
+  ).trim();
+  const postUrl = String(item.postUrl || item.url || item.topLevelUrl || item.link || '').trim();
+  const profileHandle =
+    item.profileHandle ||
+    (typeof item.user === 'object' && item.user?.profileUrl) ||
+    postUrl ||
+    '';
+  const province = String(item.province || '').trim();
+  return { groupName, customerName: String(userName).trim(), profileHandle, postUrl, province, postExcerpt: text };
+}
 
-  const chosenBatch = targets.length > 0 ? targets : NIGHTLY_DISCOVERY_POOL.slice(0, 2);
+const LOAN_INTENT_RE = /(vay|cầm\s*(đồ|cavet|cà\s*vẹt|đăng\s*ký|giấy)|cavet|cà\s*vẹt|đăng\s*ký\s*xe|xoay\s*vốn|cần\s*vốn|cần\s*tiền|mượn\s*tạm|giải\s*ngân|không\s*giữ\s*xe|thế\s*chấp|tài\s*chính|hỗ\s*trợ\s*vốn|đáo\s*hạn)/i;
+
+export function hasLoanIntent(text = '') {
+  return LOAN_INTENT_RE.test(String(text || ''));
+}
+
+export async function agent1AnalyzeSignalPosts({ rawPosts = [], groups = [], settings = DEFAULT_POLICY, strictIntentFilter = false }) {
+  const activeCount = groups.filter((g) => g.active).length || 56;
+  const normalized = (rawPosts || []).map(normalizeSocialPost).filter((p) => p.postExcerpt.length >= 10);
+  if (!normalized.length) {
+    return { leads: [], scannedGroupsCount: activeCount, skippedNoise: (rawPosts || []).length, engineMode: 'empty-input' };
+  }
+
+  const chosenBatch = strictIntentFilter
+    ? normalized.filter((p) => hasLoanIntent(p.postExcerpt))
+    : normalized;
+  const skippedNoise = normalized.length - chosenBatch.length;
+
+  if (!chosenBatch.length) {
+    return { leads: [], scannedGroupsCount: activeCount, skippedNoise, engineMode: 'intent-filter' };
+  }
 
   // Thử gọi Gemini API nếu người dùng đã nhập GEMINI_API_KEY
   try {
@@ -192,8 +227,8 @@ export async function agent1AnalyzeSignalPosts({ rawPosts = [], groups = [], set
       settings,
       model: settings?.geminiFastModel || 'gemini-3.5-flash-lite',
       systemInstruction: `Bạn là Agent Tìm Khách (Signal) chuyên tìm KHM vay bằng cavet xe máy (3–50 triệu) và cavet ô tô (50 triệu–2 tỷ), chỉ giữ cavet không giữ xe, cho thương hiệu ${settings?.brandName || 'CavetAI Finance'}.
-Hãy phân tích từng bài đăng hội nhóm, chấm điểm tín hiệu mua hàng (0-100), trích xuất thông tin xe & nhu cầu vay, và soạn tin nhắn chào tự nhiên, lịch sự, không phản cảm, có lời kêu gọi để lại SĐT/Zalo để gửi bảng tính rõ ràng.`,
-      input: JSON.stringify({ posts: chosenBatch }),
+Hãy lọc bỏ các bài bán xe/quảng cáo/cho vay/spam không phải khách hàng hỏi vay thật, chấm điểm tín hiệu mua hàng (0-100), trích xuất thông tin xe & nhu cầu vay, giữ nguyên postUrl nếu có, và soạn tin nhắn chào tự nhiên, lịch sự, có lời kêu gọi để lại SĐT/Zalo.`,
+      input: JSON.stringify({ posts: chosenBatch.slice(0, 20) }),
       schema: {
         type: 'object',
         properties: {
@@ -212,6 +247,7 @@ Hãy phân tích từng bài đăng hội nhóm, chấm điểm tín hiệu mua 
                 signalScore: { type: 'integer' },
                 intentTags: { type: 'array', items: { type: 'string' } },
                 postExcerpt: { type: 'string' },
+                postUrl: { type: 'string' },
                 draftGreeting: { type: 'string' },
               },
               required: ['customerName', 'assetType', 'vehicleModel', 'requestedAmount', 'signalScore', 'draftGreeting'],
@@ -222,15 +258,20 @@ Hãy phân tích từng bài đăng hội nhóm, chấm điểm tín hiệu mua 
       },
     });
     if (geminiResult?.data?.leads?.length) {
-      return { leads: geminiResult.data.leads, scannedGroupsCount: activeCount, engineMode: geminiResult.engineMode };
+      return {
+        leads: geminiResult.data.leads,
+        scannedGroupsCount: activeCount,
+        skippedNoise,
+        engineMode: geminiResult.engineMode,
+      };
     }
   } catch (err) {
     console.warn('[Agent 1] Fallback sang Smart Engine:', err.message);
   }
 
   // Smart Vietnamese Domain Engine Fallback
-  const leads = chosenBatch.map((post) => {
-    const text = post.postExcerpt || post.text || '';
+  const leads = chosenBatch.slice(0, 20).map((post) => {
+    const text = post.postExcerpt || '';
     const ent = extractVietnameseEntities(text);
     const offer = estimateLoanOffer({
       vehicleName: ent.vehicleModel,
@@ -241,14 +282,14 @@ Hãy phân tích từng bài đăng hội nhóm, chấm điểm tín hiệu mua 
     });
     const isCar = offer.assetType === 'Ô tô';
     const customerName = post.customerName || ent.customerName || 'Khách tiềm năng hội nhóm';
-    const province = post.province || ent.province || 'TP.HCM';
+    const province = post.province || ent.province || 'Chưa rõ';
     const requested = ent.requestedAmount || offer.recommendedAmount;
 
-    let score = 74;
+    let score = 70;
     if (ent.requestedAmount > 0) score += 8;
     if (text.toLowerCase().includes('chính chủ')) score += 7;
     if (text.toLowerCase().includes('gấp') || text.toLowerCase().includes('hôm nay') || text.toLowerCase().includes('trong ngày')) score += 6;
-    if (text.toLowerCase().includes('không giữ xe') || text.toLowerCase().includes('vẫn chạy') || text.toLowerCase().includes('vẫn giữ xe')) score += 4;
+    if (text.toLowerCase().includes('không giữ xe') || text.toLowerCase().includes('vẫn chạy') || text.toLowerCase().includes('vẫn giữ xe')) score += 5;
     score = Math.min(98, score);
 
     const intentTags = [
@@ -260,9 +301,10 @@ Hãy phân tích từng bài đăng hội nhóm, chấm điểm tín hiệu mua 
     const greeting = `Chào anh/chị ${customerName.split(' ').slice(-1)[0]}, với dòng ${offer.vehicleLabel} tại ${province}, bên em (${settings?.brandName || 'CavetAI Finance'}) hỗ trợ vay theo cavet hạn mức tối đa tới ${formatShortVnd(offer.maxApproved)}, giải ngân nhanh trong ${offer.disbursementTime}. Bên em chỉ giữ đăng ký gốc (cấp giấy lưu hành hợp lệ) nên anh/chị vẫn sử dụng xe đi lại/chạy dịch vụ bình thường. Anh/chị nhắn em SĐT Zalo để em gửi bảng tính gói ${formatShortVnd(requested)} minh bạch nhé!`;
 
     return {
-      groupName: post.groupName || 'Hội Nhóm Ô Tô & Vay Tiêu Dùng (Nhập thủ công)',
+      groupName: post.groupName || 'Hội Nhóm Ô Tô & Vay Tiêu Dùng',
       customerName,
-      profileHandle: post.profileHandle || 'fb.com/lead.signal',
+      profileHandle: post.profileHandle || '',
+      postUrl: post.postUrl || '',
       province,
       assetType: isCar ? 'Cavet Ô tô' : 'Cavet Xe máy',
       vehicleModel: offer.vehicleLabel,
@@ -275,7 +317,7 @@ Hãy phân tích từng bài đăng hội nhóm, chấm điểm tín hiệu mua 
     };
   });
 
-  return { leads, scannedGroupsCount: activeCount, engineMode: 'smart-sim' };
+  return { leads, scannedGroupsCount: activeCount, skippedNoise, engineMode: 'keyword-filter' };
 }
 
 // ============================================================

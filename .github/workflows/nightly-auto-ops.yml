@@ -24,6 +24,7 @@ jobs:
       - name: Run Agent 01 Real Signal Ingest (56 Groups)
         env:
           SOCIAL_LISTENING_FEED_URL: ${{ secrets.SOCIAL_LISTENING_FEED_URL }}
+          APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}
           CAVET_OPS_API_URL: ${{ secrets.CAVET_OPS_API_URL }}
           N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
         run: node scripts/nightly-signal-cron.mjs

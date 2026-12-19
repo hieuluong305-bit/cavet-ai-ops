@@ -435,19 +435,47 @@ export function createWebhookRouter({ requireN8nKey }) {
     }
   });
 
-  // 6. Signal Nightly Feed Ingest Webhook (bắt buộc x-n8n-key hoặc user đăng nhập)
+  // 6. Signal Nightly Feed Ingest & Apify Webhook (bắt buộc x-n8n-key hoặc user quản trị)
   router.post('/signal-ingest', requireN8nKey, async (req, res) => {
     try {
       const db = getDb();
-      const posts = Array.isArray(req.body?.posts) ? req.body.posts : req.body?.text ? [req.body] : [];
-      if (!posts.length) {
-        return res.status(400).json({ error: 'Cần truyền mảng posts hoặc trường text' });
+      let posts = Array.isArray(req.body?.posts)
+        ? req.body.posts
+        : req.body?.text
+        ? [req.body]
+        : [];
+
+      // Hỗ trợ webhook gốc từ Apify Actor run succeeded (resource.defaultDatasetId)
+      const apifyDatasetId = String(req.body?.resource?.defaultDatasetId || '').trim();
+      if (!posts.length && apifyDatasetId && /^[a-zA-Z0-9_-]+$/.test(apifyDatasetId)) {
+        const headers = { Accept: 'application/json' };
+        if ((db.settings.apifyApiToken || '').trim()) {
+          headers.Authorization = `Bearer ${db.settings.apifyApiToken.trim()}`;
+        }
+        const dsRes = await fetch(`https://api.apify.com/v2/datasets/${encodeURIComponent(apifyDatasetId)}/items?limit=60`, { headers });
+        if (!dsRes.ok) {
+          return res.status(502).json({ error: `Không tải được Apify dataset ${apifyDatasetId} (HTTP ${dsRes.status})` });
+        }
+        const dsItems = await dsRes.json();
+        posts = Array.isArray(dsItems) ? dsItems : [];
       }
 
-      const { leads, engineMode } = await agent1AnalyzeSignalPosts({
-        rawPosts: posts,
+      if (!posts.length) {
+        return res.status(400).json({ error: 'Cần truyền mảng posts, trường text hoặc Apify resource.defaultDatasetId' });
+      }
+
+      const existingKeys = new Set(db.signalLeads.flatMap((l) => [l.postUrl, l.postExcerpt].filter(Boolean)));
+      const freshPosts = posts.filter((p) => {
+        const keyUrl = p.postUrl || p.url || p.topLevelUrl || '';
+        const keyText = (p.postExcerpt || p.text || p.message || '').trim();
+        return (!keyUrl || !existingKeys.has(keyUrl)) && (!keyText || !existingKeys.has(keyText));
+      });
+
+      const { leads, skippedNoise = 0, engineMode } = await agent1AnalyzeSignalPosts({
+        rawPosts: freshPosts,
         groups: db.groups,
         settings: db.settings,
+        strictIntentFilter: req.body?.strictIntentFilter !== false,
       });
 
       const baseSeq = nextDocId('signalLeads', 'SIG-', 101);
@@ -461,14 +489,14 @@ export function createWebhookRouter({ requireN8nKey }) {
       db.signalLeads.unshift(...created);
 
       addWebhookLog({
-        channel: 'Signal Feed Ingest Webhook',
+        channel: apifyDatasetId ? 'Apify Dataset Webhook' : 'Signal Feed Ingest Webhook',
         direction: 'INBOUND',
         status: '200 OK',
-        summary: `Phân tích ${posts.length} bài hội nhóm -> Tạo ${created.length} KHM tiềm năng (${engineMode})`,
+        summary: `Đọc ${posts.length} bài -> bỏ ${posts.length - freshPosts.length + skippedNoise} bài trùng/nhiễu -> Tạo ${created.length} KHM (${engineMode})`,
       });
       await flushDb();
 
-      return res.json({ ok: true, created, engineMode });
+      return res.json({ ok: true, created, rawCount: posts.length, skippedNoise, engineMode });
     } catch (err) {
       return res.status(500).json({ error: err.message });
     }

@@ -55,6 +55,7 @@ const SECRET_KEYS = [
   'n8nApiKey',
   'googleServiceAccountJson',
   'socialFeedUrl',
+  'apifyApiToken',
   'zaloZnsTemplateD1',
   'zaloZnsTemplateT3',
 ];
@@ -102,6 +103,7 @@ function hydrateEffectiveSecrets(storedSecrets = {}) {
     n8nApiKey: process.env.N8N_API_KEY,
     googleServiceAccountJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
     socialFeedUrl: process.env.SOCIAL_LISTENING_FEED_URL,
+    apifyApiToken: process.env.APIFY_API_TOKEN,
     zaloZnsTemplateD1: process.env.ZALO_ZNS_TEMPLATE_D1,
     zaloZnsTemplateT3: process.env.ZALO_ZNS_TEMPLATE_T3,
   };
