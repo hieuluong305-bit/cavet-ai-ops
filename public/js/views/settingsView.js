@@ -93,6 +93,11 @@ export function renderSettingsView(state, ctx) {
               <div class="field full">
                 <label for="setSheetsScriptUrl">Google Sheets Apps Script Web App URL (cầu nối 0đ từ Code.gs) ${settings.hasSheetsBridge ? '✓' : ''}</label>
                 <input class="input mono" id="setSheetsScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(settings.sheetsScriptUrl || '')}" />
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnCopyCodeGs">Copy mã Code.gs</button>
+                  <a href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(settings.googleSheetId || '')}/edit" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Mở Google Sheet CRM ↗</a>
+                  <span style="font-size:11.5px;color:var(--ink-muted)">Tiện ích mở rộng → Apps Script → dán Code.gs → Triển khai Web app (Bất kỳ ai)</span>
+                </div>
               </div>
 
               <div class="field">
@@ -445,6 +450,26 @@ export function renderSettingsView(state, ctx) {
           ctx.setState(res.state);
         } catch (err) {
           showToast(err.message, 'error');
+        }
+      });
+
+      root.querySelector('#btnCopyCodeGs')?.addEventListener('click', async () => {
+        const btn = root.querySelector('#btnCopyCodeGs');
+        try {
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Đang lấy mã...';
+          }
+          const res = await api('/api/integrations/sheets/code-gs');
+          await navigator.clipboard.writeText(res.code || '');
+          showToast('Đã copy toàn bộ mã Code.gs! Mở Google Sheet → Tiện ích mở rộng → Apps Script rồi dán (Ctrl+V).');
+        } catch (err) {
+          showToast(err.message, 'error');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Copy mã Code.gs';
+          }
         }
       });
 

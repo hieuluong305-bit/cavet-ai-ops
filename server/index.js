@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import cors from 'cors';
 import express from 'express';
 import path from 'node:path';
@@ -1568,6 +1569,14 @@ app.post('/api/integrations/telegram/set-webhook', requirePermission('manage_set
 // ============================================================
 // GOOGLE SHEETS SYNC, SETTINGS & CLEAN RESET
 // ============================================================
+app.get('/api/integrations/sheets/code-gs', requirePermission('manage_settings'), (_req, res) => {
+  const codePath = path.resolve(__dirname, '../google-apps-script/Code.gs');
+  if (!fs.existsSync(codePath)) {
+    return res.status(404).json({ error: 'Không tìm thấy file Code.gs' });
+  }
+  res.json({ ok: true, code: fs.readFileSync(codePath, 'utf8') });
+});
+
 app.post('/api/sheets/sync', requirePermission('sync_sheets'), async (req, res) => {
   try {
     const result = await syncAllToGoogleSheets();
