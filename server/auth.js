@@ -111,14 +111,15 @@ export async function attachAuth(req, _res, next) {
   if (!idToken) return next();
 
   try {
-    const decoded = await getAuth(getAdminApp()).verifyIdToken(idToken, true);
+    const decoded = await getAuth(getAdminApp()).verifyIdToken(idToken);
     const resolved = await resolveAuthorizedUser(decoded);
     if (resolved.authorized) {
       req.user = resolved.user;
     } else {
       req.authError = resolved.reason;
     }
-  } catch (_err) {
+  } catch (err) {
+    console.warn('[Auth] verifyIdToken failed:', err?.code || err?.message || 'unknown');
     req.authError = 'Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn.';
   }
   return next();
