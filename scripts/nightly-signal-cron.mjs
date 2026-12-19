@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 /**
  * CavetAI Ops — Agent 01 Nightly Signal Scanner (01:00 VN Cron)
- *
- * Chỉ xử lý dữ liệu THẬT (không tạo lead giả khi chưa gắn nguồn feed):
- *  1. Tải bài đăng thật từ SOCIAL_LISTENING_FEED_URL (Apify / n8n / webhook JSON).
- *  2. Đẩy thẳng sang Backend thật (CAVET_OPS_API_URL/api/webhooks/signal-ingest với header x-n8n-key).
- *  3. Nếu có GOOGLE_SHEETS_SCRIPT_URL và backend không tự sync, có thể gọi đồng bộ thêm.
- *  4. Không ghi đè file docs/live-signals.json bằng dữ liệu giả.
+ * Hỗ trợ trực tiếp Apify Facebook Groups Scraper (gửi APIFY_API_TOKEN qua header Authorization: Bearer).
  */
 
 const FEED_URL = (process.env.SOCIAL_LISTENING_FEED_URL || '').trim();
+const APIFY_TOKEN = (process.env.APIFY_API_TOKEN || '').trim();
 const API_BASE = (process.env.CAVET_OPS_API_URL || '').trim().replace(/\/$/, '');
 const N8N_API_KEY = (process.env.N8N_API_KEY || '').trim();
 
@@ -24,8 +20,15 @@ async function main() {
     return;
   }
 
-  console.log('[SignalCron] Đang tải bài đăng thật từ Social Listening Feed...');
-  const feedRes = await fetch(FEED_URL, { headers: { Accept: 'application/json' } });
+  const headers = { Accept: 'application/json' };
+  try {
+    if (new URL(FEED_URL).hostname === 'api.apify.com' && APIFY_TOKEN) {
+      headers.Authorization = `Bearer ${APIFY_TOKEN}`;
+    }
+  } catch {}
+
+  console.log('[SignalCron] Đang tải bài đăng thật từ Apify / Social Feed...');
+  const feedRes = await fetch(FEED_URL, { headers });
   if (!feedRes.ok) {
     throw new Error(`Feed HTTP ${feedRes.status}`);
   }
@@ -39,7 +42,7 @@ async function main() {
     : [];
 
   if (!posts.length) {
-    console.log('[SignalCron] Feed hôm nay không có bài đăng mới.');
+    console.log('[SignalCron] Dataset hôm nay không có bài đăng mới.');
     return;
   }
 
@@ -50,13 +53,13 @@ async function main() {
       'Content-Type': 'application/json',
       'x-n8n-key': N8N_API_KEY,
     },
-    body: JSON.stringify({ posts: posts.slice(0, 25) }),
+    body: JSON.stringify({ posts: posts.slice(0, 60), strictIntentFilter: true }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(`Signal ingest lỗi HTTP ${res.status}: ${body.error || 'unknown'}`);
   }
-  console.log(`[SignalCron] Đã đẩy ${posts.slice(0, 25).length} bài -> Tạo ${body.created?.length || 0} KHM thật (${body.engineMode}).`);
+  console.log(`[SignalCron] Đọc ${posts.slice(0, 60).length} bài -> bỏ nhiễu/trùng -> thêm ${body.created?.length || 0} KHM thật (${body.engineMode}).`);
 }
 
 main().catch((err) => {

@@ -135,6 +135,7 @@ function buildPublicState(currentUser = null) {
   const hasServiceAccount = Boolean((db.settings.googleServiceAccountJson || '').trim());
   const hasSheetsBridge = Boolean((db.settings.sheetsScriptUrl || '').trim());
   const hasSocialFeed = Boolean((db.settings.socialFeedUrl || '').trim());
+  const hasApifyToken = Boolean((db.settings.apifyApiToken || '').trim());
 
   const sanitizedSettings = {
     brandName: db.settings.brandName,
@@ -167,6 +168,7 @@ function buildPublicState(currentUser = null) {
     n8nApiKey: isAdmin ? maskSecret(db.settings.n8nApiKey) : '',
     googleServiceAccountJson: isAdmin && hasServiceAccount ? 'Đã cấu hình Service Account JSON' : '',
     socialFeedUrl: isAdmin && hasSocialFeed ? maskSecret(db.settings.socialFeedUrl) : '',
+    apifyApiToken: isAdmin && hasApifyToken ? maskSecret(db.settings.apifyApiToken) : '',
     zaloZnsTemplateD1: isAdmin ? db.settings.zaloZnsTemplateD1 || '' : '',
     zaloZnsTemplateT3: isAdmin ? db.settings.zaloZnsTemplateT3 || '' : '',
     hasGeminiKey,
@@ -177,6 +179,7 @@ function buildPublicState(currentUser = null) {
     hasServiceAccount,
     hasSheetsBridge,
     hasSocialFeed,
+    hasApifyToken,
     aiModeLabel: hasGeminiKey
       ? `AI Live (${db.settings.geminiModel || 'gemini-4-hydrogen'})`
       : 'Chưa gắn API Key AI',
@@ -568,15 +571,22 @@ app.post('/api/agent1/scan', requireAuth, async (req, res) => {
       if (!isSafeHttpsUrl(db.settings.socialFeedUrl)) {
         return res.status(400).json({ error: 'Social Listening Feed URL phải dùng giao thức HTTPS công khai hợp lệ.' });
       }
-      const feedRes = await fetch(db.settings.socialFeedUrl.trim(), { headers: { Accept: 'application/json' } });
+      const feedUrl = db.settings.socialFeedUrl.trim();
+      const feedHeaders = { Accept: 'application/json' };
+      try {
+        if (new URL(feedUrl).hostname === 'api.apify.com' && (db.settings.apifyApiToken || '').trim()) {
+          feedHeaders.Authorization = `Bearer ${db.settings.apifyApiToken.trim()}`;
+        }
+      } catch {}
+      const feedRes = await fetch(feedUrl, { headers: feedHeaders });
       if (!feedRes.ok) {
-        return res.status(502).json({ error: `Không tải được nguồn Feed hội nhóm (HTTP ${feedRes.status}).` });
+        return res.status(502).json({ error: `Không tải được nguồn Apify/Feed (HTTP ${feedRes.status}). Kiểm tra URL & Apify API Token.` });
       }
       const data = await feedRes.json();
       const list = Array.isArray(data) ? data : Array.isArray(data.items) ? data.items : Array.isArray(data.posts) ? data.posts : [];
-      rawPosts = list.slice(0, 20);
+      rawPosts = list.slice(0, 60);
       if (!rawPosts.length) {
-        return res.json({ ok: true, created: [], scannedGroupsCount: db.groups.filter((g) => g.active).length, engineMode: 'live-feed-empty', state: buildPublicState(req.user) });
+        return res.json({ ok: true, created: [], rawCount: 0, skippedNoise: 0, scannedGroupsCount: db.groups.filter((g) => g.active).length, engineMode: 'live-feed-empty', state: buildPublicState(req.user) });
       }
     } else {
       return res.status(400).json({
@@ -584,12 +594,21 @@ app.post('/api/agent1/scan', requireAuth, async (req, res) => {
       });
     }
 
-    const existingNames = db.signalLeads.map((l) => l.customerName);
-    const { leads, scannedGroupsCount, engineMode } = await agent1AnalyzeSignalPosts({
-      rawPosts,
+    const existingKeys = new Set(db.signalLeads.flatMap((l) => [l.postUrl, l.postExcerpt].filter(Boolean)));
+    const isFeedScan = !customPostText.trim();
+    const dedupedPosts = isFeedScan
+      ? rawPosts.filter((p) => {
+          const keyUrl = p.postUrl || p.url || p.topLevelUrl || '';
+          const keyText = (p.postExcerpt || p.text || p.message || '').trim();
+          return (!keyUrl || !existingKeys.has(keyUrl)) && (!keyText || !existingKeys.has(keyText));
+        })
+      : rawPosts;
+    const duplicateCount = rawPosts.length - dedupedPosts.length;
+    const { leads, scannedGroupsCount, skippedNoise = 0, engineMode } = await agent1AnalyzeSignalPosts({
+      rawPosts: dedupedPosts,
       groups: db.groups,
       settings: db.settings,
-      existingIds: existingNames,
+      strictIntentFilter: isFeedScan,
     });
 
     const baseSeq = Number(nextDocId('signalLeads', 'SIG-', 101).replace('SIG-', '')) || 101;
@@ -616,7 +635,7 @@ app.post('/api/agent1/scan', requireAuth, async (req, res) => {
     });
     await flushDb();
 
-    res.json({ ok: true, created, scannedGroupsCount, engineMode, state: buildPublicState(req.user) });
+    res.json({ ok: true, created, rawCount: rawPosts.length, skippedNoise: skippedNoise + duplicateCount, scannedGroupsCount, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -1605,7 +1624,7 @@ app.patch('/api/settings', requirePermission('manage_settings'), async (req, res
   const secretFields = [
     'geminiApiKey', 'fbPageAccessToken', 'zaloOaAccessToken', 'zaloGroupSecret',
     'telegramBotToken', 'telegramWebhookSecret', 'n8nApiKey', 'googleServiceAccountJson',
-    'socialFeedUrl', 'zaloZnsTemplateD1', 'zaloZnsTemplateT3',
+    'socialFeedUrl', 'apifyApiToken', 'zaloZnsTemplateD1', 'zaloZnsTemplateT3',
   ];
   for (const key of secretFields) {
     if (typeof req.body?.[key] === 'string' && !req.body[key].includes('••••') && req.body[key] !== 'Đã cấu hình Service Account JSON') {

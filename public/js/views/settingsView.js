@@ -127,8 +127,17 @@ export function renderSettingsView(state, ctx) {
               </div>
 
               <div class="field full">
-                <label for="setSocialFeedUrl">Social Listening Feed URL (Apify / n8n JSON cho Agent 01) ${settings.hasSocialFeed ? '✓' : ''}</label>
-                <input class="input mono" id="setSocialFeedUrl" type="password" placeholder="https://api.apify.com/v2/..." value="${esc(settings.socialFeedUrl || '')}" />
+                <label for="setSocialFeedUrl">Apify / Social Listening Feed URL (JSON HTTPS cho Agent 01) ${settings.hasSocialFeed ? '✓' : ''}</label>
+                <input class="input mono" id="setSocialFeedUrl" type="password" placeholder="https://api.apify.com/v2/actors/apify~facebook-groups-scraper/runs/last/dataset/items" value="${esc(settings.socialFeedUrl || '')}" />
+              </div>
+              <div class="field full">
+                <label for="setApifyToken">Apify API Token (tự gửi qua header Bearer khi gọi api.apify.com) ${settings.hasApifyToken ? '✓' : ''}</label>
+                <input class="input mono" id="setApifyToken" type="password" placeholder="apify_api_..." value="${esc(settings.apifyApiToken || '')}" />
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnFillApifyUrl">Điền mẫu URL Apify</button>
+                  <a href="https://apify.com/apify/facebook-groups-scraper" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Mở Apify Facebook Groups Scraper ↗</a>
+                  <span style="font-size:11.5px;color:var(--ink-muted)">Dùng cho nhóm Facebook công khai · Chạy 1 lần trên Apify rồi bấm Quét trên Agent 01</span>
+                </div>
               </div>
 
               <div class="field full">
@@ -443,6 +452,7 @@ export function renderSettingsView(state, ctx) {
               googleSheetId: root.querySelector('#setSheetId').value,
               sheetsScriptUrl: root.querySelector('#setSheetsScriptUrl').value,
               socialFeedUrl: root.querySelector('#setSocialFeedUrl').value,
+              apifyApiToken: root.querySelector('#setApifyToken').value,
               googleServiceAccountJson: root.querySelector('#setSaJson').value,
             },
           });
@@ -450,6 +460,16 @@ export function renderSettingsView(state, ctx) {
           ctx.setState(res.state);
         } catch (err) {
           showToast(err.message, 'error');
+        }
+      });
+
+      root.querySelector('#btnFillApifyUrl')?.addEventListener('click', () => {
+        const input = root.querySelector('#setSocialFeedUrl');
+        if (input) {
+          input.type = 'text';
+          input.value = 'https://api.apify.com/v2/actors/apify~facebook-groups-scraper/runs/last/dataset/items';
+          input.focus();
+          showToast('Đã điền mẫu URL Apify! Hãy dán thêm Apify API Token rồi bấm Lưu cấu hình.');
         }
       });
 

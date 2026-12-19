@@ -8,9 +8,12 @@ export function renderSignalAgent(state, ctx) {
     <div class="alert-banner alert-brand">
       <div>
         <strong>Agent Tìm Khách (Signal) — Lịch quét đêm: ${esc(settings.nightlyScanWindow)}</strong>
-        <div style="font-size:12.5px;margin-top:2px">Đang theo dõi <strong>${activeGroups}/${groups.length} hội nhóm</strong> ô tô, xe máy &amp; vay tiêu dùng. Sáng ra sẵn danh sách KHM có nhu cầu thực kèm tin chào soạn sẵn.</div>
+        <div style="font-size:12.5px;margin-top:2px">
+          Đang theo dõi <strong>${activeGroups}/${groups.length} hội nhóm</strong> · Nguồn Apify/Feed:
+          <strong style="color:${settings.hasSocialFeed ? 'var(--brand)' : 'var(--rose)'}">${settings.hasSocialFeed ? 'Đã kết nối ✓' : 'Chưa gắn (vào WH · Cấu hình)'}</strong>
+        </div>
       </div>
-      <button class="btn btn-primary" id="btnRunNightScan">Chạy Quét Đêm ${activeGroups} Nhóm Ngay</button>
+      <button class="btn btn-primary" id="btnRunNightScan">Chạy Quét Apify / Feed Ngay</button>
     </div>
 
     <div class="split-2">
@@ -30,7 +33,11 @@ export function renderSignalAgent(state, ctx) {
         </div>
         <div class="panel-body">
           <div class="lead-list" id="signalLeadList">
-            ${signalLeads.map((lead) => `
+            ${signalLeads.length === 0 ? `
+              <div style="text-align:center;padding:28px;color:var(--ink-muted);font-size:13px">
+                Chưa có khách hàng tiềm năng nào. Hãy gắn <strong>Apify Feed URL + Token</strong> trong mục <strong>WH · Cấu hình</strong> rồi bấm quét, hoặc dán 1 bài đăng thật vào khung bên phải.
+              </div>
+            ` : signalLeads.map((lead) => `
               <article class="lead-card" data-asset="${esc(lead.assetType)}">
                 <div class="lead-card-header">
                   <div>
@@ -42,6 +49,7 @@ export function renderSignalAgent(state, ctx) {
                     </div>
                     <div style="font-size:12px;color:var(--ink-muted);margin-top:3px">
                       Nguồn: <strong>${esc(lead.groupName)}</strong> · Quét lúc <span class="mono">${esc(lead.scannedAt)}</span>
+                      ${lead.postUrl ? ` · <a href="${esc(lead.postUrl)}" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600">Xem bài gốc ↗</a>` : ''}
                     </div>
                   </div>
                   <div class="lead-card-right">
@@ -148,15 +156,17 @@ export function renderSignalAgent(state, ctx) {
       root.querySelector('#btnRunNightScan')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         btn.disabled = true;
-        btn.textContent = 'Đang quét đêm 56 hội nhóm...';
+        btn.textContent = 'Đang kéo bài thật từ Apify / Feed...';
         try {
           const res = await api('/api/agent1/scan', { method: 'POST', body: {} });
-          showToast(`Quét xong ${res.scannedGroupsCount} nhóm — phát hiện thêm ${res.created.length} KHM mới (${res.engineMode})!`);
+          showToast(
+            `Đọc ${res.rawCount ?? res.created.length} bài → bỏ ${res.skippedNoise ?? 0} bài trùng/nhiễu → thêm ${res.created.length} KHM thật (${res.engineMode})!`
+          );
           ctx.setState(res.state);
         } catch (err) {
           showToast(err.message, 'error');
           btn.disabled = false;
-          btn.textContent = `Chạy Quét Đêm ${activeGroups} Nhóm Ngay`;
+          btn.textContent = 'Chạy Quét Apify / Feed Ngay';
         }
       });
 
