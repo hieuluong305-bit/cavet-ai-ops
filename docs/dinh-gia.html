@@ -527,12 +527,12 @@
   <script src="./public-config.js"></script>
   <script>
     (() => {
-      const STORAGE_KEY = 'cavet_ai_ops_autopilot_v3';
       const PUB = window.CAVET_PUBLIC_CONFIG || {};
+      const apiBaseUrl = String(PUB.apiBaseUrl || '').trim().replace(/\/+$/, '');
+      const apiUrl = (path) => (apiBaseUrl ? apiBaseUrl + path : path);
       const qs = new URLSearchParams(window.location.search);
       const refCode = (qs.get('ref') || '').trim().toUpperCase();
       const srcParam = (qs.get('src') || '').trim();
-      const hookParam = (qs.get('hook') || '').trim();
 
       const SOURCE_LABELS = {
         fb_ads: 'Facebook Ads → Định Giá 15s',
@@ -572,36 +572,45 @@
         { id: 'other_moto', label: 'Dòng xe máy khác (tự nhập)', type: 'Xe máy', base: 36e6, custom: true },
       ];
 
-      function readDashState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          return raw ? JSON.parse(raw) : null;
-        } catch {
-          return null;
+      const escHtml = (v) =>
+        String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      let brandName = PUB.brandName || 'CavetAI Finance';
+      let hotline = PUB.hotline || '1900 6886';
+      let zaloPhone = PUB.zaloPhone || hotline.replace(/[^\d]/g, '') || '0909886868';
+
+      function applyBrandUI(cfg) {
+        brandName = cfg.brandName || brandName;
+        hotline = cfg.hotline || hotline;
+        zaloPhone = cfg.zaloPhone || hotline.replace(/[^\d]/g, '') || zaloPhone;
+        document.getElementById('pubBrandName').textContent = brandName;
+        document.getElementById('footBrand').textContent = brandName;
+        document.getElementById('footHotline').textContent = hotline;
+        const hotLink = document.getElementById('pubHotlineLink');
+        hotLink.textContent = '☎ ' + hotline;
+        hotLink.href = 'tel:' + hotline.replace(/[^\d]/g, '');
+        document.getElementById('btnZaloDirect').href = 'https://zalo.me/' + encodeURIComponent(zaloPhone);
+        if (Array.isArray(cfg.branches) && cfg.branches.length) {
+          document.getElementById('footBranches').innerHTML = cfg.branches.map((b) => `<div>• ${escHtml(b)}</div>`).join('');
         }
       }
 
-      const dash = readDashState();
-      const brandName = dash?.settings?.brandName || PUB.brandName || 'CavetAI Finance';
-      const hotline = dash?.settings?.hotline || PUB.hotline || '1900 8868';
-      const zaloPhone = (PUB.zaloPhone || hotline.replace(/[^\d]/g, '') || '0909886868');
-      const sheetsScriptUrl = hookParam || dash?.settings?.sheetsScriptUrl || PUB.sheetsScriptUrl || '';
-      const telegramBotToken = dash?.settings?.telegramBotToken || '';
-      const telegramChatId = dash?.settings?.telegramChatId || '';
+      applyBrandUI(PUB);
 
-      document.getElementById('pubBrandName').textContent = brandName;
-      document.getElementById('footBrand').textContent = brandName;
-      document.getElementById('footHotline').textContent = hotline;
-      const hotLink = document.getElementById('pubHotlineLink');
-      hotLink.textContent = '☎ ' + hotline;
-      hotLink.href = 'tel:' + hotline.replace(/[^\d]/g, '');
-      document.getElementById('btnZaloDirect').href = 'https://zalo.me/' + zaloPhone;
-      document.getElementById('footBranches').innerHTML = (PUB.branches || []).map((b) => `<div>• ${b}</div>`).join('');
+      fetch(apiUrl('/api/public/config'))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((cfg) => { if (cfg) applyBrandUI(cfg); })
+        .catch(() => {});
 
       if (refCode) {
         const rb = document.getElementById('refBanner');
         rb.hidden = false;
-        document.getElementById('refBannerText').innerHTML = `🤝 <strong>Khách ưu tiên do đối tác ${refCode} giới thiệu</strong> — Được ưu tiên thẩm định nhanh &amp; miễn phí làm hồ sơ trong ngày.`;
+        document.getElementById('refBannerText').innerHTML = `🤝 <strong>Khách ưu tiên do đối tác ${escHtml(refCode)} giới thiệu</strong> — Được ưu tiên thẩm định nhanh &amp; miễn phí làm hồ sơ trong ngày.`;
       }
 
       const fmtVnd = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + ' đ';
@@ -720,135 +729,17 @@
       rngAmount.addEventListener('input', () => recalc(false));
       inpCustom.addEventListener('input', () => recalc(false));
 
-      function saveLeadToLocalDashboard(lead) {
-        try {
-          const st = readDashState();
-          if (!st) return;
-          const nowT = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-
-          // 1. Push into Agent 02 Closer Sessions
-          st.chatSessions = st.chatSessions || [];
-          st.chatSessions.unshift({
-            id: lead.id,
-            channel: lead.source,
-            customerName: lead.customerName,
-            phone: lead.phone,
-            vehicleModel: lead.vehicleModel,
-            requestedAmount: lead.requestedAmount,
-            appointmentTime: lead.appointmentTime,
-            branch: lead.province,
-            escalated: lead.escalated,
-            escalationReason: lead.escalated ? `${lead.cavetStatus} — cần chuyên viên gọi xử lý riêng` : '',
-            grade: lead.grade,
-            refCode: lead.refCode,
-            status: lead.escalated ? 'Chờ người thật gọi' : 'Đã chốt lịch hẹn',
-            messages: [
-              {
-                role: 'customer',
-                time: nowT,
-                text: `[Từ Trang Định Giá 15s] Cần vay ${lead.amountFormatted} bằng cavet ${lead.vehicleModel} (${lead.cavetStatus}) tại ${lead.province}. SĐT: ${lead.phone}. Hình thức: ${lead.appointmentTime}.`,
-              },
-              {
-                role: 'ai',
-                time: nowT,
-                handoff: lead.escalated,
-                text: `Hệ thống đã báo định giá ~${fmtShort(lead.valuation)} (tối đa ${fmtShort(lead.maxApproved)}), góp ${lead.termMonths}T ~${fmtVnd(lead.monthly)}/tháng. Đã xếp Hạng ${lead.grade} — Sale gọi xác nhận trong 3 phút!`,
-              },
-            ],
-          });
-
-          // 2. Push into CRM Dossiers
-          st.dossiers = st.dossiers || [];
-          st.dossiers.unshift({
-            id: 'HS-' + lead.id,
-            createdAt: 'Hôm nay ' + nowT,
-            zaloGroup: lead.source,
-            advisorName: lead.refCode ? `CTV ${lead.refCode}` : 'Trang Định Giá 15s',
-            customerName: lead.customerName,
-            phone: lead.phone,
-            province: lead.province,
-            assetType: lead.assetType,
-            vehicleModel: lead.vehicleModel,
-            licensePlate: 'Chờ chụp tại PGD',
-            chassisNumber: '',
-            engineNumber: '',
-            cavetStatus: lead.cavetStatus,
-            loanAmount: lead.requestedAmount,
-            status: 'Mới tiếp nhận',
-            sourceKey: lead.refCode ? 'ctv' : 'landing',
-            refCode: lead.refCode,
-            grade: lead.grade,
-            aiNotes: `Khách tự định giá 15s (Hạng ${lead.grade}) · ${lead.appointmentTime}`,
-          });
-
-          // 3. Push into Agent 05 Pre-Sale Anti-Drop Follow-up Queue
-          st.followUps = st.followUps || [];
-          st.followUps.unshift({
-            id: 'FU-' + (701 + st.followUps.length),
-            leadId: lead.id,
-            customerName: lead.customerName,
-            phone: lead.phone,
-            vehicleModel: lead.vehicleModel,
-            loanAmount: lead.requestedAmount,
-            grade: lead.grade,
-            stage: 1,
-            nextTouch: '+30 phút · Gửi Thẻ Báo Giá Minh Bạch',
-            status: 'Đang bám đuổi',
-            message: `Chào anh/chị ${lead.customerName.split(' ').slice(-1)[0]}, em gửi lại Phiếu báo giá gói vay ${fmtShort(lead.requestedAmount)} theo cavet ${lead.vehicleModel} (chỉ giữ cavet, không giữ xe, không phí trước). Anh/chị tiện lúc nào em qua tận nơi hỗ trợ miễn phí ạ?`,
-          });
-
-          // 4. Credit CTV partner in Agent 06 if ?ref= matches
-          if (lead.refCode && Array.isArray(st.communityPartners)) {
-            const matched = st.communityPartners.find(
-              (p) => (p.refCode || '').toUpperCase() === lead.refCode || p.id.toUpperCase() === lead.refCode
-            );
-            if (matched) {
-              matched.referralsCount = (matched.referralsCount || 0) + 1;
-              const estComm = lead.assetType === 'Ô tô' ? Math.max(1_500_000, Math.round(lead.requestedAmount * 0.015)) : 500_000;
-              matched.pendingCommission = (matched.pendingCommission || 0) + estComm;
-              matched.status = 'Đang mang về KHM';
-            }
-          }
-
-          // 5. Log in Auto-Pilot feed
-          st.autoLogs = st.autoLogs || [];
-          st.autoLogs.unshift({
-            time: nowT,
-            agent: 'Trang Định Giá 15s',
-            status: `HẠNG ${lead.grade}`,
-            text: `🔥 Nổ đơn mới: ${lead.customerName} (${lead.phone}) · ${lead.vehicleModel} · ${fmtShort(lead.requestedAmount)}${lead.refCode ? ' · CTV ' + lead.refCode : ''}.`,
-          });
-
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-        } catch {}
-      }
-
-      async function fireExternalAlerts(lead) {
-        if (sheetsScriptUrl) {
-          try {
-            await fetch(sheetsScriptUrl, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ type: 'public_lead', lead }),
-            });
-          } catch {}
+      async function submitLeadToBackend(lead) {
+        const res = await fetch(apiUrl('/api/public/leads'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(lead),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Không gửi được hồ sơ (HTTP ${res.status})`);
         }
-        if (telegramBotToken && telegramChatId) {
-          try {
-            const msg =
-              `🔥 NỔ ĐƠN MỚI — HẠNG ${lead.grade}\n` +
-              `👤 ${lead.customerName} | 📞 ${lead.phone}\n` +
-              `🚗 ${lead.vehicleModel} (${lead.cavetStatus})\n` +
-              `💰 ${lead.amountFormatted} (${lead.termMonths}T) · ${lead.province}\n` +
-              `🏷 ${lead.source}${lead.refCode ? ' · CTV: ' + lead.refCode : ''}`;
-            await fetch(`https://api.telegram.org/bot${encodeURIComponent(telegramBotToken)}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ chat_id: telegramChatId, text: msg }),
-            });
-          } catch {}
-        }
+        return data;
       }
 
       function drawQuotePng(lead) {
@@ -934,15 +825,24 @@
         };
 
         lastSubmittedLead = lead;
-        saveLeadToLocalDashboard(lead);
-        await fireExternalAlerts(lead);
+        try {
+          const saved = await submitLeadToBackend(lead);
+          lead.id = saved.id || lead.id;
+          lead.dossierId = saved.dossierId || '';
+          lead.grade = saved.grade || lead.grade;
+        } catch (err) {
+          alert('Chưa gửi được yêu cầu: ' + err.message + '. Vui lòng thử lại hoặc gọi Hotline ' + hotline);
+          btn.disabled = false;
+          btn.textContent = 'NHẬN BẢNG TÍNH & GIỮ SUẤT GIẢI NGÂN NGAY →';
+          return;
+        }
 
         document.getElementById('leadForm').hidden = true;
         document.getElementById('successBox').hidden = false;
         document.getElementById('successDetail').innerHTML =
-          `Mã ưu tiên: <strong class="mono">${lead.id}</strong> · <strong>${lead.customerName}</strong> (<span class="mono">${lead.phone}</span>)<br>` +
-          `Gói đề xuất: <strong>${lead.amountFormatted}</strong> bằng cavet <strong>${lead.vehicleModel}</strong> (góp ${lead.termMonths}T dự kiến ~${fmtVnd(lead.monthly)}/tháng).<br>` +
-          `<strong>Chuyên viên ${brandName} đang gọi xác nhận trong 3 phút tới!</strong>`;
+          `Mã ưu tiên: <strong class="mono">${escHtml(lead.id)}</strong>${lead.dossierId ? ` (Hồ sơ: <span class="mono">${escHtml(lead.dossierId)}</span>)` : ''} · <strong>${escHtml(lead.customerName)}</strong> (<span class="mono">${escHtml(lead.phone)}</span>)<br>` +
+          `Gói đề xuất: <strong>${escHtml(lead.amountFormatted)}</strong> bằng cavet <strong>${escHtml(lead.vehicleModel)}</strong> (góp ${escHtml(lead.termMonths)}T dự kiến ~${escHtml(fmtVnd(lead.monthly))}/tháng).<br>` +
+          `<strong>Chuyên viên ${escHtml(brandName)} đang gọi xác nhận trong 3 phút tới!</strong>`;
         btn.disabled = false;
         btn.textContent = 'NHẬN BẢNG TÍNH & GIỮ SUẤT GIẢI NGÂN NGAY →';
       });
