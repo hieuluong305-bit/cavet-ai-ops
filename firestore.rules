@@ -1,0 +1,97 @@
+rules_version = '2';
+
+// Assumed Data Model (100% Backend Admin-SDK Server-Owned Architecture):
+// All 15 collections in cavet-ai-ops-db are read and written strictly by the Express backend
+// via firebase-admin SDK after verifying Firebase Auth Google Sign-In ID tokens and RBAC allowlist
+// (admin / advisor / sale) or through rate-limited, server-validated public endpoints.
+// No browser client directly reads or writes Firestore.
+//
+// Collections:
+// - /settings/{docId}: AppSettings (policy, hotline, sheetId, non-secret settings)
+// - /systemSecrets/{docId}: SystemSecrets (API keys, webhook secrets, service account JSON)
+// - /appUsers/{email}: AppUser (authorized Google emails, RBAC roles, branch, active status)
+// - /branches/{branchId}: Branch (PGD network)
+// - /vehicleCatalog/{vehicleId}: VehicleCatalogItem (valuation reference prices)
+// - /groups/{groupId}: MonitoredGroup (56 target groups for Agent 01)
+// - /signalLeads/{leadId}: SignalLead (real leads from social feed / manual paste)
+// - /chatSessions/{sessionId}: ChatSession (customer chats & public landing page leads)
+// - /approvals/{approvalId}: ApprovalTicket (Agent 03 HITL approval queue)
+// - /dossiers/{dossierId}: Dossier (CRM loan dossiers with PII)
+// - /zaloGroupFeed/{msgId}: ZaloFeedMessage (Zalo/Telegram internal intake feed)
+// - /careTasks/{taskId}: CareTask (Agent 05 Zalo ZNS/OA care schedule)
+// - /communityPartners/{partnerId}: CommunityPartner (garages/mechanics/CTV)
+// - /competitorIntel/{intelId}: CompetitorIntel (competitor reports & strategies)
+// - /webhookLogs/{logId}: WebhookLog (audit logs)
+//
+// Access Matrix:
+// Every collection above -> get/list/create/update/delete: SERVER ONLY (firebase-admin bypasses rules);
+// all browser/client SDK access is explicitly denied (allow read, write: if false).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /settings/{docId} {
+      allow read, write: if false;
+    }
+
+    match /systemSecrets/{docId} {
+      allow read, write: if false;
+    }
+
+    match /appUsers/{email} {
+      allow read, write: if false;
+    }
+
+    match /branches/{branchId} {
+      allow read, write: if false;
+    }
+
+    match /vehicleCatalog/{vehicleId} {
+      allow read, write: if false;
+    }
+
+    match /groups/{groupId} {
+      allow read, write: if false;
+    }
+
+    match /signalLeads/{leadId} {
+      allow read, write: if false;
+    }
+
+    match /chatSessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    match /approvals/{approvalId} {
+      allow read, write: if false;
+    }
+
+    match /dossiers/{dossierId} {
+      allow read, write: if false;
+    }
+
+    match /zaloGroupFeed/{msgId} {
+      allow read, write: if false;
+    }
+
+    match /careTasks/{taskId} {
+      allow read, write: if false;
+    }
+
+    match /communityPartners/{partnerId} {
+      allow read, write: if false;
+    }
+
+    match /competitorIntel/{intelId} {
+      allow read, write: if false;
+    }
+
+    match /webhookLogs/{logId} {
+      allow read, write: if false;
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

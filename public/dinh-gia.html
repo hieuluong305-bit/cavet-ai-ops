@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Định Giá Vay Cavet Xe Máy &amp; Ô Tô Trong 15 Giây — Chỉ Giữ Cavet, Không Giữ Xe</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D6E52'/%3E%3Ctext x='32' y='41' text-anchor='middle' fill='white' font-family='sans-serif' font-size='26' font-weight='700'%3ECA%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Tra cứu hạn mức vay bằng đăng ký (cavet) xe máy từ 3–50 triệu và ô tô 50 triệu–2 tỷ trong 15 giây. Chỉ giữ cavet gốc, không giữ xe, không gắn GPS, giải ngân 15–30 phút." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f8f6;
+      --surface: #ffffff;
+      --surface-soft: #eef3f0;
+      --ink: #0f1f19;
+      --ink-2: #3d524a;
+      --ink-muted: #657b72;
+      --brand: #0d6e52;
+      --brand-hover: #09563f;
+      --brand-soft: #e4f4ee;
+      --brand-border: #a7dfd0;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --rose: #be123c;
+      --rose-soft: #ffe4e6;
+      --border: #dde5e0;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(15, 31, 25, 0.06);
+      --sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: var(--sans); color: var(--ink); background: var(--bg);
+      line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--brand); text-decoration: none; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    .top-header {
+      background: #0e1e19; color: #fff;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      position: sticky; top: 0; z-index: 40;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 0; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #0d6e52);
+      display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 15.5px; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11.5px; color: #9ec0b3; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hotline-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(16, 185, 129, 0.16); color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    }
+    .ref-banner {
+      background: #ecfdf5; border-bottom: 1px solid var(--brand-border);
+      color: #065f46; font-size: 13px; padding: 8px 0;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 26px 0 16px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--brand-soft); color: var(--brand);
+      font-size: 12px; font-weight: 700; border: 1px solid var(--brand-border);
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      margin: 0; font-size: clamp(22px, 3.6vw, 34px); line-height: 1.2;
+      letter-spacing: -0.03em; font-weight: 800; max-width: 780px;
+    }
+    .hero h1 span { color: var(--brand); }
+    .hero-sub {
+      margin: 8px 0 0; font-size: 14.5px; color: var(--ink-2); max-width: 720px;
+    }
+
+    /* Main Grid */
+    .calc-grid {
+      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 20px; align-items: start; margin-top: 18px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+    }
+    .card-head {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #fbfdfb;
+    }
+    .card-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .card-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Asset Toggle */
+    .asset-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .asset-btn {
+      padding: 13px 12px; border-radius: 12px; border: 2px solid var(--border);
+      background: #fff; cursor: pointer; text-align: left; font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .asset-btn:hover { border-color: var(--brand-border); background: #f8fcf9; }
+    .asset-btn.active {
+      border-color: var(--brand); background: var(--brand-soft);
+      box-shadow: 0 0 0 3px rgba(13, 110, 82, 0.1);
+    }
+    .asset-btn strong { display: block; font-size: 14.5px; color: var(--ink); }
+    .asset-btn span { display: block; font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+
+    /* Chips */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--ink-2); font-size: 12px; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: all 0.12s ease;
+    }
+    .chip:hover { border-color: var(--brand); color: var(--brand); }
+    .chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+    /* Form Controls */
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12.5px; font-weight: 700; color: var(--ink-2); display: flex; justify-content: space-between; align-items: center; }
+    .input, .select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink);
+      font-family: inherit; font-size: 14px; outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .input:focus, .select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(13, 110, 82, 0.12); }
+
+    .range-wrap { display: flex; flex-direction: column; gap: 6px; }
+    input[type="range"] {
+      width: 100%; accent-color: var(--brand); height: 6px; cursor: pointer;
+    }
+    .range-scale { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-muted); }
+
+    /* Result Summary Box */
+    .result-hero {
+      background: linear-gradient(135deg, #0d6e52 0%, #094937 100%);
+      color: #fff; padding: 20px; border-radius: 12px;
+    }
+    .result-eyebrow { font-size: 12px; color: #a7f3d0; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .result-amount { font-size: clamp(28px, 4.5vw, 38px); font-weight: 800; margin: 4px 0 8px; letter-spacing: -0.02em; }
+    .result-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.16);
+    }
+    .stat-mini span { display: block; font-size: 11px; color: #a7f3d0; }
+    .stat-mini strong { display: block; font-size: 13.5px; margin-top: 2px; }
+
+    .grade-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .grade-a { background: var(--brand-soft); color: #065f46; border: 1px solid var(--brand-border); }
+    .grade-b { background: var(--amber-soft); color: var(--amber); border: 1px solid #fcd34d; }
+
+    .trust-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .trust-item {
+      background: #f4faf7; border: 1px solid #d5ebe1; border-radius: 10px;
+      padding: 9px 11px; font-size: 12px; font-weight: 600; color: #0b4c38;
+      display: flex; align-items: flex-start; gap: 6px;
+    }
+
+    .btn-cta {
+      width: 100%; padding: 14px 18px; border-radius: 12px; border: none;
+      background: var(--brand); color: #fff; font-family: inherit;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 8px 20px rgba(13, 110, 82, 0.28);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn-cta:hover { background: var(--brand-hover); transform: translateY(-1px); }
+    .btn-cta:disabled { opacity: 0.7; cursor: wait; }
+    .btn-outline {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: #fff; color: var(--ink); font-family: inherit; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+    }
+    .btn-outline:hover { border-color: var(--brand); color: var(--brand); }
+
+    /* Success Panel */
+    .success-box {
+      background: #ecfdf5; border: 1.5px solid #34d399; border-radius: 12px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .success-title { margin: 0; font-size: 17px; color: #065f46; font-weight: 800; }
+    .success-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Steps & FAQ */
+    .section { margin-top: 32px; }
+    .section-title { margin: 0 0 14px; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .step-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--brand-soft);
+      color: var(--brand); font-weight: 800; font-size: 13px; display: grid; place-items: center;
+      margin-bottom: 10px;
+    }
+    .step-card h3 { margin: 0 0 5px; font-size: 14.5px; }
+    .step-card p { margin: 0; font-size: 13px; color: var(--ink-2); }
+
+    .faq-list { display: flex; flex-direction: column; gap: 10px; }
+    details.faq-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 16px;
+    }
+    details.faq-item summary {
+      font-weight: 700; font-size: 14px; cursor: pointer; list-style: none;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    details.faq-item summary::after { content: '+'; font-size: 18px; color: var(--brand); font-weight: 700; }
+    details.faq-item[open] summary::after { content: '−'; }
+    details.faq-item p { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-2); }
+
+    footer.site-foot {
+      margin-top: 38px; padding: 24px 0 36px; border-top: 1px solid var(--border);
+      font-size: 12.5px; color: var(--ink-muted);
+    }
+    .foot-grid { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+
+    @media (max-width: 860px) {
+      .calc-grid { grid-template-columns: 1fr; }
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .field-row, .trust-grid, .result-stats { grid-template-columns: 1fr; }
+      .card-body, .card-head { padding: 14px; }
+      .header-inner { padding: 10px 0; }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">CA</div>
+        <div>
+          <div class="brand-title" id="pubBrandName">CavetAI Finance</div>
+          <div class="brand-sub">Vay bằng đăng ký (Cavet) xe máy &amp; ô tô · Chỉ giữ Cavet, không giữ xe</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a id="pubHotlineLink" href="tel:19008868" class="hotline-pill mono">☎ 1900 8868</a>
+        <a href="./index.html" style="font-size:12px;color:#9ec0b3">Quản trị nội bộ →</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="ref-banner" id="refBanner" hidden>
+    <div class="container" id="refBannerText"></div>
+  </div>
+
+  <main class="container">
+    <section class="hero">
+      <span class="hero-badge">⚡ Tra cứu miễn phí trong 15 giây · Không giữ xe · Không phí trước</span>
+      <h1>Định giá vay bằng <span>Cavet Xe Máy &amp; Ô Tô</span> — Biết ngay hạn mức nhận tiền</h1>
+      <p class="hero-sub">Hỗ trợ vay bằng giấy đăng ký (cavet) xe máy từ <strong>3 – 50 triệu</strong> và ô tô từ <strong>50 triệu – 2 tỷ</strong>. Duyệt nhanh 15–30 phút, nhận tiền chuyển khoản ngay và vẫn chạy xe đi làm bình thường.</p>
+    </section>
+
+    <section class="calc-grid">
+      <!-- LEFT: CALCULATOR INPUTS -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">1. Chọn thông tin xe của bạn</h2>
+          <span class="mono" style="font-size:12px;color:var(--brand);font-weight:700">LTV tối đa 75%</span>
+        </div>
+        <div class="card-body">
+          <div class="asset-toggle" role="tablist" aria-label="Loại tài sản">
+            <button type="button" class="asset-btn active" id="btnTypeCar" data-type="Ô tô">
+              <strong>🚗 Cavet Ô Tô</strong>
+              <span>50 triệu – 2 tỷ · Giải ngân 1–2 giờ</span>
+            </button>
+            <button type="button" class="asset-btn" id="btnTypeMoto" data-type="Xe máy">
+              <strong>🏍️ Cavet Xe Máy</strong>
+              <span>3 – 50 triệu · Giải ngân 15–30 phút</span>
+            </button>
+          </div>
+
+          <div class="field">
+            <label>Chọn nhanh dòng xe phổ biến</label>
+            <div class="chip-wrap" id="quickModels"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="selModel">Dòng xe chi tiết</label>
+              <select class="select" id="selModel"></select>
+            </div>
+            <div class="field">
+              <label for="selYear">Năm sản xuất (đời xe)</label>
+              <select class="select mono" id="selYear">
+                <option value="2026">2026 (Mới)</option>
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+                <option value="2023" selected>2023</option>
+                <option value="2022">2022</option>
+                <option value="2021">2021</option>
+                <option value="2020">2020</option>
+                <option value="2019">2019</option>
+                <option value="2018">2018</option>
+                <option value="2017">2017</option>
+                <option value="2016">2016</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" id="customModelWrap" hidden>
+            <label for="inpCustomModel">Nhập tên hãng &amp; dòng xe của bạn</label>
+            <input class="input" id="inpCustomModel" placeholder="VD: Kia Seltos 2022 / Honda Lead 2023..." />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="selCavet">Tình trạng đăng ký (Cavet)</label>
+              <select class="select" id="selCavet">
+                <option value="Chính chủ, gốc đủ">Chính chủ, đang giữ Cavet gốc</option>
+                <option value="Đang thế chấp bank / cavet photo">Đang trả góp ngân hàng (Cavet photo/biên nhận)</option>
+                <option value="Chưa sang tên / không chính chủ">Không chính chủ / Mua bán công chứng</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="selTerm">Kỳ hạn trả góp dự kiến</label>
+              <select class="select mono" id="selTerm">
+                <option value="6">6 tháng</option>
+                <option value="12" selected>12 tháng (Phổ biến)</option>
+                <option value="18">18 tháng</option>
+                <option value="24">24 tháng</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field range-wrap">
+            <label for="rngAmount">
+              <span>Số tiền bạn muốn vay</span>
+              <strong class="mono" id="lblWanted" style="color:var(--brand);font-size:15px">250.000.000 đ</strong>
+            </label>
+            <input type="range" id="rngAmount" min="50000000" max="500000000" step="5000000" value="250000000" />
+            <div class="range-scale mono">
+              <span id="lblMin">50 tr</span>
+              <span id="lblMax">500 tr</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: LIVE RESULT + LEAD CAPTURE -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">2. Kết quả định giá &amp; Giữ suất ưu đãi</h2>
+          <span class="grade-pill grade-a" id="gradeBadge">⚡ Hạng A · Duyệt siêu tốc</span>
+        </div>
+        <div class="card-body">
+          <div class="result-hero">
+            <div class="result-eyebrow">Hạn mức duyệt tối đa cho xe của bạn</div>
+            <div class="result-amount mono" id="resMaxApproved">365.000.000 đ</div>
+            <div class="result-stats">
+              <div class="stat-mini">
+                <span>Định giá xe</span>
+                <strong class="mono" id="resValuation">~488 tr</strong>
+              </div>
+              <div class="stat-mini">
+                <span>Góp dự kiến (<span id="resTermLbl">12</span>T)</span>
+                <strong class="mono" id="resMonthly">~25.400.000 đ/th</strong>
+              </div>
+              <div class="stat-mini">
+                <span>Nhận tiền trong</span>
+                <strong id="resTime">1–2 giờ</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="trust-grid">
+            <div class="trust-item">✓ Chỉ giữ Cavet gốc — vẫn chạy xe bình thường</div>
+            <div class="trust-item">✓ KHÔNG gắn GPS xâm lấn xe cá nhân</div>
+            <div class="trust-item">✓ KHÔNG thu phí trước — nhận đủ 100%</div>
+            <div class="trust-item">✓ Bảo mật tuyệt đối — không gọi người thân</div>
+          </div>
+
+          <form id="leadForm" style="display:flex;flex-direction:column;gap:12px">
+            <div class="field-row">
+              <div class="field">
+                <label for="leadName">Họ và tên anh/chị *</label>
+                <input class="input" id="leadName" required placeholder="VD: Nguyễn Văn Hùng" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="leadPhone">Số điện thoại / Zalo *</label>
+                <input class="input mono" id="leadPhone" type="tel" required placeholder="09xx xxx xxx" autocomplete="tel" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="leadProvince">Tỉnh / Thành phố *</label>
+                <select class="select" id="leadProvince">
+                  <option value="TP.HCM">TP. Hồ Chí Minh</option>
+                  <option value="Hà Nội">Hà Nội</option>
+                  <option value="Bình Dương">Bình Dương</option>
+                  <option value="Đồng Nai">Đồng Nai</option>
+                  <option value="Đà Nẵng">Đà Nẵng</option>
+                  <option value="Cần Thơ">Cần Thơ</option>
+                  <option value="Hải Phòng">Hải Phòng</option>
+                  <option value="Bắc Ninh">Bắc Ninh</option>
+                  <option value="Long An">Long An</option>
+                  <option value="Bà Rịa - Vũng Tàu">Bà Rịa - Vũng Tàu</option>
+                  <option value="Tỉnh thành khác">Tỉnh thành khác (Toàn quốc)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="leadMode">Hình thức thẩm định</label>
+                <select class="select" id="leadMode">
+                  <option value="Thẩm định tận nơi miễn phí (Hôm nay)">Thẩm định tận nhà / cơ quan miễn phí</option>
+                  <option value="Mang xe qua PGD gần nhất (Hôm nay)">Mang xe qua PGD gần nhất</option>
+                  <option value="Gửi bảng tính qua Zalo trước">Nhận bảng tính qua Zalo trước</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-cta" id="btnSubmitLead">
+              NHẬN BẢNG TÍNH &amp; GIỮ SUẤT GIẢI NGÂN NGAY →
+            </button>
+            <div style="font-size:11.5px;color:var(--ink-muted);text-align:center">
+              🔒 Thông tin chỉ dùng để gửi bảng tính góp &amp; xác nhận lịch hẹn. Cam kết bảo mật 100%, không làm phiền người thân.
+            </div>
+          </form>
+
+          <div class="success-box" id="successBox" hidden>
+            <h3 class="success-title">✅ Đã giữ suất ưu đãi thành công!</h3>
+            <div id="successDetail" style="font-size:13.5px;color:#064e3b"></div>
+            <div class="success-actions">
+              <a id="btnZaloDirect" href="https://zalo.me/0909886868" target="_blank" rel="noopener" class="btn-cta" style="width:auto;padding:10px 16px;font-size:13.5px;text-align:center">💬 Nhắn Zalo Chuyên Viên Ngay</a>
+              <button type="button" class="btn-outline" id="btnDownloadQuotePng">📄 Tải Ảnh Phiếu Báo Giá</button>
+              <button type="button" class="btn-outline" id="btnCalcAgain">Định giá xe khác</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 STEPS -->
+    <section class="section">
+      <h2 class="section-title">Quy trình giải ngân minh bạch trong 3 bước</h2>
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-num mono">01</div>
+          <h3>Định giá 15 giây &amp; giữ suất</h3>
+          <p>Chọn dòng xe và để lại SĐT/Zalo. Chuyên viên gọi xác nhận hạn mức &amp; gửi bảng trả góp minh bạch trong 3 phút.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-num mono">02</div>
+          <h3>Đối chiếu Cavet &amp; xe (15 phút)</h3>
+          <p>Ghé PGD gần nhất hoặc yêu cầu chuyên viên qua tận nơi miễn phí kiểm tra xe &amp; CCCD/Cavet gốc.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-num mono">03</div>
+          <h3>Nhận tiền ngay &amp; chạy xe về</h3>
+          <p>Chuyển khoản đủ 100% số tiền duyệt, nhận giấy lưu hành hợp lệ để đi đường và vẫn dùng xe bình thường.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <h2 class="section-title">5 câu hỏi khách hàng quan tâm nhất trước khi vay</h2>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>1. Vay bằng Cavet có bị giữ xe không? Đi đường công an kiểm tra thì sao?</summary>
+          <p><strong>Tuyệt đối KHÔNG giữ xe.</strong> Bạn vẫn chạy xe đi làm, chạy dịch vụ bình thường hằng ngày. Chúng tôi chỉ lưu giấy đăng ký xe (cavet) gốc và cấp đầy đủ giấy xác nhận lưu hành bản sao y hợp lệ theo đúng quy định.</p>
+        </details>
+        <details class="faq-item">
+          <summary>2. Bên mình có gắn định vị GPS lén lên xe hay gọi thẩm định người thân không?</summary>
+          <p><strong>Không gắn GPS xâm lấn và không gọi điện làm phiền người thân, đồng nghiệp.</strong> Toàn bộ thông tin khoản vay được bảo mật tuyệt đối giữa bạn và hệ thống.</p>
+        </details>
+        <details class="faq-item">
+          <summary>3. Xe đang trả góp ngân hàng (chỉ có cavet photo / biên nhận thế chấp) có vay được không?</summary>
+          <p><strong>Có hỗ trợ thẩm định riêng!</strong> Bạn chỉ cần chọn mục <em>"Đang trả góp ngân hàng"</em> ở trên và để lại SĐT — chuyên viên thẩm định ô tô/xe máy sẽ gọi lại trong 5 phút để tính phương án giải ngân hoặc đáo hạn lợi nhất cho bạn.</p>
+        </details>
+        <details class="faq-item">
+          <summary>4. Có phải đóng phí hồ sơ, phí cọc hay phí chuyển khoản trước không?</summary>
+          <p><strong>Cam kết 0đ phí trước.</strong> Bạn chỉ ký hợp đồng khi đã xem rõ từng đồng gốc/lãi/phí hàng tháng và nhận đủ 100% tiền giải ngân qua tài khoản chính chủ.</p>
+        </details>
+        <details class="faq-item">
+          <summary>5. Tôi bận không ra cửa hàng được, có hỗ trợ làm tận nơi không?</summary>
+          <p><strong>Có!</strong> Chọn mục <em>"Thẩm định tận nhà / cơ quan miễn phí"</em>, cố vấn khu vực của bạn sẽ đến đối chiếu xe và hoàn tất hồ sơ trong 30–60 phút.</p>
+        </details>
+      </div>
+    </section>
+
+    <footer class="site-foot">
+      <div class="foot-grid">
+        <div>
+          <strong id="footBrand" style="color:var(--ink)">CavetAI Finance</strong> — Hệ thống hỗ trợ tài chính bằng Đăng ký (Cavet) Xe máy &amp; Ô tô toàn quốc.
+          <div id="footBranches" style="margin-top:6px;line-height:1.7"></div>
+        </div>
+        <div style="text-align:right">
+          <div>Hotline CSKH 24/7: <strong class="mono" id="footHotline">1900 8868</strong></div>
+          <div style="margin-top:6px"><a href="./index.html">Đăng nhập Cổng Vận Hành 6 AI Agent →</a></div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const qs = new URLSearchParams(window.location.search);
+      const refCode = (qs.get('ref') || '').trim().toUpperCase();
+      const srcParam = (qs.get('src') || '').trim();
+
+      const SOURCE_LABELS = {
+        fb_ads: 'Facebook Ads → Định Giá 15s',
+        tiktok: 'TikTok Bio → Định Giá 15s',
+        group: 'Hội Nhóm FB → Định Giá 15s',
+        zalo: 'Zalo OA / Nhật ký → Định Giá 15s',
+        qr_gara: 'Mã QR Gara/Tiệm Xe → Định Giá 15s',
+      };
+      const sourceLabel = SOURCE_LABELS[srcParam] || (refCode ? `CTV Giới Thiệu (${refCode})` : 'Trang Định Giá 15s');
+
+      // Vehicle Valuation Catalog (Vietnam 2026)
+      const CATALOG = [
+        // Cars
+        { id: 'vios', label: 'Toyota Vios', type: 'Ô tô', base: 470e6, quick: true },
+        { id: 'xpander', label: 'Mitsubishi Xpander', type: 'Ô tô', base: 560e6, quick: true },
+        { id: 'accent', label: 'Hyundai Accent', type: 'Ô tô', base: 455e6, quick: true },
+        { id: 'cx5', label: 'Mazda CX-5', type: 'Ô tô', base: 760e6, quick: true },
+        { id: 'vf5', label: 'VinFast VF5 Plus', type: 'Ô tô', base: 460e6, quick: true },
+        { id: 'fortuner', label: 'Toyota Fortuner', type: 'Ô tô', base: 980e6, quick: true },
+        { id: 'city', label: 'Honda City', type: 'Ô tô', base: 495e6 },
+        { id: 'mazda3', label: 'Mazda 3', type: 'Ô tô', base: 620e6 },
+        { id: 'ranger', label: 'Ford Ranger', type: 'Ô tô', base: 740e6 },
+        { id: 'camry', label: 'Toyota Camry', type: 'Ô tô', base: 1050e6 },
+        { id: 'vf8', label: 'VinFast VF8', type: 'Ô tô', base: 860e6 },
+        { id: 'santafe', label: 'Hyundai SantaFe', type: 'Ô tô', base: 1020e6 },
+        { id: 'i10', label: 'Hyundai Grand i10 / Kia Morning', type: 'Ô tô', base: 340e6 },
+        { id: 'other_car', label: 'Dòng ô tô khác (tự nhập)', type: 'Ô tô', base: 520e6, custom: true },
+        // Motorbikes
+        { id: 'sh150', label: 'Honda SH 150i / 160i', type: 'Xe máy', base: 92e6, quick: true },
+        { id: 'sh125', label: 'Honda SH 125i / SH Mode', type: 'Xe máy', base: 66e6, quick: true },
+        { id: 'vision', label: 'Honda Vision', type: 'Xe máy', base: 35e6, quick: true },
+        { id: 'ab', label: 'Honda Air Blade 125/160', type: 'Xe máy', base: 48e6, quick: true },
+        { id: 'exciter', label: 'Yamaha Exciter 155 / Winner X', type: 'Xe máy', base: 44e6, quick: true },
+        { id: 'vario', label: 'Honda Vario / Lead', type: 'Xe máy', base: 46e6, quick: true },
+        { id: 'vespa', label: 'Vespa Sprint / Primavera', type: 'Xe máy', base: 72e6 },
+        { id: 'wave', label: 'Honda Wave Alpha / Sirius', type: 'Xe máy', base: 19e6 },
+        { id: 'other_moto', label: 'Dòng xe máy khác (tự nhập)', type: 'Xe máy', base: 36e6, custom: true },
+      ];
+
+      let brandName = 'CavetAI Finance';
+      let hotline = '1900 6886';
+      let zaloPhone = '0909886868';
+
+      function applyBrandUI(cfg) {
+        brandName = cfg.brandName || brandName;
+        hotline = cfg.hotline || hotline;
+        zaloPhone = cfg.zaloPhone || hotline.replace(/[^\d]/g, '') || zaloPhone;
+        document.getElementById('pubBrandName').textContent = brandName;
+        document.getElementById('footBrand').textContent = brandName;
+        document.getElementById('footHotline').textContent = hotline;
+        const hotLink = document.getElementById('pubHotlineLink');
+        hotLink.textContent = '☎ ' + hotline;
+        hotLink.href = 'tel:' + hotline.replace(/[^\d]/g, '');
+        document.getElementById('btnZaloDirect').href = 'https://zalo.me/' + zaloPhone;
+        if (Array.isArray(cfg.branches) && cfg.branches.length) {
+          document.getElementById('footBranches').innerHTML = cfg.branches.map((b) => `<div>• ${String(b).replace(/</g, '&lt;')}</div>`).join('');
+        }
+      }
+
+      fetch('/api/public/config')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((cfg) => { if (cfg) applyBrandUI(cfg); })
+        .catch(() => {});
+
+      if (refCode) {
+        const rb = document.getElementById('refBanner');
+        rb.hidden = false;
+        document.getElementById('refBannerText').innerHTML = `🤝 <strong>Khách ưu tiên do đối tác ${refCode} giới thiệu</strong> — Được ưu tiên thẩm định nhanh &amp; miễn phí làm hồ sơ trong ngày.`;
+      }
+
+      const fmtVnd = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + ' đ';
+      const fmtShort = (n) => {
+        const v = Number(n) || 0;
+        if (v >= 1e9) return (v / 1e9).toFixed(v % 1e9 === 0 ? 0 : 2) + ' tỷ';
+        return Math.round(v / 1e6) + ' triệu';
+      };
+
+      let assetType = 'Ô tô';
+      let currentCalc = null;
+      let lastSubmittedLead = null;
+
+      const selModel = document.getElementById('selModel');
+      const selYear = document.getElementById('selYear');
+      const selCavet = document.getElementById('selCavet');
+      const selTerm = document.getElementById('selTerm');
+      const rngAmount = document.getElementById('rngAmount');
+      const quickModels = document.getElementById('quickModels');
+      const customWrap = document.getElementById('customModelWrap');
+      const inpCustom = document.getElementById('inpCustomModel');
+
+      function populateModels() {
+        const list = CATALOG.filter((v) => v.type === assetType);
+        selModel.innerHTML = list.map((v) => `<option value="${v.id}">${v.label}</option>`).join('');
+        quickModels.innerHTML = list
+          .filter((v) => v.quick)
+          .map((v, idx) => `<button type="button" class="chip ${idx === 0 ? 'active' : ''}" data-mid="${v.id}">${v.label}</button>`)
+          .join('');
+        quickModels.querySelectorAll('.chip').forEach((ch) =>
+          ch.addEventListener('click', () => {
+            selModel.value = ch.dataset.mid;
+            syncActiveChip();
+            recalc(true);
+          })
+        );
+        syncActiveChip();
+        recalc(true);
+      }
+
+      function syncActiveChip() {
+        quickModels.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.mid === selModel.value));
+        const item = CATALOG.find((v) => v.id === selModel.value);
+        customWrap.hidden = !item?.custom;
+      }
+
+      function recalc(resetSlider = false) {
+        const item = CATALOG.find((v) => v.id === selModel.value) || CATALOG[0];
+        const year = Number(selYear.value) || 2023;
+        const term = Number(selTerm.value) || 12;
+        const cavet = selCavet.value;
+        const isCar = assetType === 'Ô tô';
+
+        // Depreciation factor by vehicle age
+        const age = Math.max(0, 2026 - year);
+        const factor = Math.max(0.48, 1 - age * 0.055);
+        const valuation = Math.round((item.base * factor) / 1e6) * 1e6;
+        const maxLtv = cavet.includes('Chính chủ') ? 0.75 : 0.6;
+        const hardCap = isCar ? 2_000_000_000 : 50_000_000;
+        const hardMin = isCar ? 50_000_000 : 3_000_000;
+        const maxApproved = Math.max(hardMin, Math.min(hardCap, Math.round((valuation * maxLtv) / 1e6) * 1e6));
+
+        rngAmount.min = hardMin;
+        rngAmount.max = maxApproved;
+        rngAmount.step = isCar ? 5_000_000 : 1_000_000;
+        if (resetSlider || Number(rngAmount.value) > maxApproved || Number(rngAmount.value) < hardMin) {
+          rngAmount.value = Math.round((maxApproved * 0.8) / Number(rngAmount.step)) * Number(rngAmount.step);
+        }
+        const wanted = Number(rngAmount.value);
+        const rate = 0.028; // 1.6% + 1.2% minh bạch tham khảo
+        const monthly = Math.round(((wanted / term) + wanted * rate * 0.65) / 10000) * 10000;
+        const isTough = !cavet.includes('Chính chủ') || wanted > 500_000_000;
+        const grade = isTough ? 'B' : 'A';
+        const vehicleLabel = (item.custom && inpCustom.value.trim() ? inpCustom.value.trim() : item.label) + ' ' + year;
+
+        currentCalc = {
+          assetType, vehicleLabel, valuation, maxApproved, wanted, term, monthly, cavet, grade, isTough,
+          disbursementTime: isCar ? '1–2 giờ' : '15–30 phút',
+        };
+
+        document.getElementById('lblWanted').textContent = fmtVnd(wanted);
+        document.getElementById('lblMin').textContent = fmtShort(hardMin);
+        document.getElementById('lblMax').textContent = fmtShort(maxApproved);
+        document.getElementById('resMaxApproved').textContent = fmtVnd(maxApproved);
+        document.getElementById('resValuation').textContent = '~' + fmtShort(valuation);
+        document.getElementById('resTermLbl').textContent = String(term);
+        document.getElementById('resMonthly').textContent = '~' + fmtVnd(monthly) + '/th';
+        document.getElementById('resTime').textContent = currentCalc.disbursementTime;
+
+        const gb = document.getElementById('gradeBadge');
+        if (grade === 'A') {
+          gb.className = 'grade-pill grade-a';
+          gb.textContent = '⚡ Hạng A · Duyệt siêu tốc';
+        } else {
+          gb.className = 'grade-pill grade-b';
+          gb.textContent = '★ Hạng B · Chuyên viên gọi riêng';
+        }
+      }
+
+      document.getElementById('btnTypeCar').addEventListener('click', () => {
+        assetType = 'Ô tô';
+        document.getElementById('btnTypeCar').classList.add('active');
+        document.getElementById('btnTypeMoto').classList.remove('active');
+        populateModels();
+      });
+      document.getElementById('btnTypeMoto').addEventListener('click', () => {
+        assetType = 'Xe máy';
+        document.getElementById('btnTypeMoto').classList.add('active');
+        document.getElementById('btnTypeCar').classList.remove('active');
+        populateModels();
+      });
+      selModel.addEventListener('change', () => { syncActiveChip(); recalc(true); });
+      selYear.addEventListener('change', () => recalc(true));
+      selCavet.addEventListener('change', () => recalc(true));
+      selTerm.addEventListener('change', () => recalc(false));
+      rngAmount.addEventListener('input', () => recalc(false));
+      inpCustom.addEventListener('input', () => recalc(false));
+
+      function saveLeadToLocalDashboard(lead) {
+        try {
+          const st = readDashState();
+          if (!st) return;
+          const nowT = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+          // 1. Push into Agent 02 Closer Sessions
+          st.chatSessions = st.chatSessions || [];
+          st.chatSessions.unshift({
+            id: lead.id,
+            channel: lead.source,
+            customerName: lead.customerName,
+            phone: lead.phone,
+            vehicleModel: lead.vehicleModel,
+            requestedAmount: lead.requestedAmount,
+            appointmentTime: lead.appointmentTime,
+            branch: lead.province,
+            escalated: lead.escalated,
+            escalationReason: lead.escalated ? `${lead.cavetStatus} — cần chuyên viên gọi xử lý riêng` : '',
+            grade: lead.grade,
+            refCode: lead.refCode,
+            status: lead.escalated ? 'Chờ người thật gọi' : 'Đã chốt lịch hẹn',
+            messages: [
+              {
+                role: 'customer',
+                time: nowT,
+                text: `[Từ Trang Định Giá 15s] Cần vay ${lead.amountFormatted} bằng cavet ${lead.vehicleModel} (${lead.cavetStatus}) tại ${lead.province}. SĐT: ${lead.phone}. Hình thức: ${lead.appointmentTime}.`,
+              },
+              {
+                role: 'ai',
+                time: nowT,
+                handoff: lead.escalated,
+                text: `Hệ thống đã báo định giá ~${fmtShort(lead.valuation)} (tối đa ${fmtShort(lead.maxApproved)}), góp ${lead.termMonths}T ~${fmtVnd(lead.monthly)}/tháng. Đã xếp Hạng ${lead.grade} — Sale gọi xác nhận trong 3 phút!`,
+              },
+            ],
+          });
+
+          // 2. Push into CRM Dossiers
+          st.dossiers = st.dossiers || [];
+          st.dossiers.unshift({
+            id: 'HS-' + lead.id,
+            createdAt: 'Hôm nay ' + nowT,
+            zaloGroup: lead.source,
+            advisorName: lead.refCode ? `CTV ${lead.refCode}` : 'Trang Định Giá 15s',
+            customerName: lead.customerName,
+            phone: lead.phone,
+            province: lead.province,
+            assetType: lead.assetType,
+            vehicleModel: lead.vehicleModel,
+            licensePlate: 'Chờ chụp tại PGD',
+            chassisNumber: '',
+            engineNumber: '',
+            cavetStatus: lead.cavetStatus,
+            loanAmount: lead.requestedAmount,
+            status: 'Mới tiếp nhận',
+            sourceKey: lead.refCode ? 'ctv' : 'landing',
+            refCode: lead.refCode,
+            grade: lead.grade,
+            aiNotes: `Khách tự định giá 15s (Hạng ${lead.grade}) · ${lead.appointmentTime}`,
+          });
+
+          // 3. Push into Agent 05 Pre-Sale Anti-Drop Follow-up Queue
+          st.followUps = st.followUps || [];
+          st.followUps.unshift({
+            id: 'FU-' + (701 + st.followUps.length),
+            leadId: lead.id,
+            customerName: lead.customerName,
+            phone: lead.phone,
+            vehicleModel: lead.vehicleModel,
+            loanAmount: lead.requestedAmount,
+            grade: lead.grade,
+            stage: 1,
+            nextTouch: '+30 phút · Gửi Thẻ Báo Giá Minh Bạch',
+            status: 'Đang bám đuổi',
+            message: `Chào anh/chị ${lead.customerName.split(' ').slice(-1)[0]}, em gửi lại Phiếu báo giá gói vay ${fmtShort(lead.requestedAmount)} theo cavet ${lead.vehicleModel} (chỉ giữ cavet, không giữ xe, không phí trước). Anh/chị tiện lúc nào em qua tận nơi hỗ trợ miễn phí ạ?`,
+          });
+
+          // 4. Credit CTV partner in Agent 06 if ?ref= matches
+          if (lead.refCode && Array.isArray(st.communityPartners)) {
+            const matched = st.communityPartners.find(
+              (p) => (p.refCode || '').toUpperCase() === lead.refCode || p.id.toUpperCase() === lead.refCode
+            );
+            if (matched) {
+              matched.referralsCount = (matched.referralsCount || 0) + 1;
+              const estComm = lead.assetType === 'Ô tô' ? Math.max(1_500_000, Math.round(lead.requestedAmount * 0.015)) : 500_000;
+              matched.pendingCommission = (matched.pendingCommission || 0) + estComm;
+              matched.status = 'Đang mang về KHM';
+            }
+          }
+
+          // 5. Log in Auto-Pilot feed
+          st.autoLogs = st.autoLogs || [];
+          st.autoLogs.unshift({
+            time: nowT,
+            agent: 'Trang Định Giá 15s',
+            status: `HẠNG ${lead.grade}`,
+            text: `🔥 Nổ đơn mới: ${lead.customerName} (${lead.phone}) · ${lead.vehicleModel} · ${fmtShort(lead.requestedAmount)}${lead.refCode ? ' · CTV ' + lead.refCode : ''}.`,
+          });
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+        } catch {}
+      }
+
+      async function submitLeadToBackend(lead) {
+        const res = await fetch('/api/public/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(lead),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Không gửi được hồ sơ (HTTP ${res.status})`);
+        }
+        return data;
+      }
+
+      function drawQuotePng(lead) {
+        const c = document.createElement('canvas');
+        c.width = 900; c.height = 560;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 900, 560);
+        // Header bar
+        ctx.fillStyle = '#0d6e52'; ctx.fillRect(0, 0, 900, 118);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px sans-serif';
+        ctx.fillText(brandName.toUpperCase() + ' — PHIẾU BÁO GIÁ MINH BẠCH', 36, 56);
+        ctx.fillStyle = '#a7f3d0'; ctx.font = '18px sans-serif';
+        ctx.fillText('Vay bằng Cavet Xe máy & Ô tô · Chỉ giữ Cavet gốc, KHÔNG giữ xe · Hotline: ' + hotline, 36, 92);
+
+        // Info rows
+        ctx.fillStyle = '#0f1f19'; ctx.font = 'bold 22px sans-serif';
+        ctx.fillText(`Khách hàng: ${lead.customerName}  (${lead.phone})`, 36, 168);
+        ctx.fillStyle = '#3d524a'; ctx.font = '19px sans-serif';
+        ctx.fillText(`Tài sản: ${lead.vehicleModel} · ${lead.cavetStatus} · Khu vực: ${lead.province}`, 36, 204);
+
+        // Highlight box
+        ctx.fillStyle = '#ecfdf5'; ctx.fillRect(36, 232, 828, 138);
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.strokeRect(36, 232, 828, 138);
+        ctx.fillStyle = '#065f46'; ctx.font = '17px sans-serif';
+        ctx.fillText('SỐ TIỀN VAY ĐỀ XUẤT', 60, 268);
+        ctx.fillText('HẠN MỨC TỐI ĐA (75% LTV)', 340, 268);
+        ctx.fillText(`TRẢ GÓP DỰ KIẾN (${lead.termMonths} THÁNG)`, 610, 268);
+
+        ctx.fillStyle = '#0d6e52'; ctx.font = 'bold 28px monospace';
+        ctx.fillText(lead.amountFormatted, 60, 314);
+        ctx.fillText(fmtVnd(lead.maxApproved), 340, 314);
+        ctx.fillText('~' + fmtVnd(lead.monthly), 610, 314);
+        ctx.fillStyle = '#065f46'; ctx.font = '16px sans-serif';
+        ctx.fillText(`Giải ngân dự kiến: ${lead.disbursementTime} · Mã hồ sơ: ${lead.id}`, 60, 350);
+
+        // 4 Commitments
+        ctx.fillStyle = '#0f1f19'; ctx.font = 'bold 18px sans-serif';
+        ctx.fillText('4 CAM KẾT VÀNG KHI GIẢI NGÂN:', 36, 412);
+        ctx.fillStyle = '#3d524a'; ctx.font = '17px sans-serif';
+        ctx.fillText('✓ Chỉ giữ Cavet gốc — Khách vẫn đi xe bình thường, có giấy lưu hành hợp lệ', 36, 444);
+        ctx.fillText('✓ KHÔNG gắn GPS xâm lấn · KHÔNG gọi điện làm phiền người thân/công ty', 36, 474);
+        ctx.fillText('✓ KHÔNG thu bất kỳ khoản phí nào trước khi nhận đủ 100% tiền chuyển khoản', 36, 504);
+
+        const a = document.createElement('a');
+        a.href = c.toDataURL('image/png');
+        a.download = `BaoGia-CavetAI-${lead.id}.png`;
+        a.click();
+      }
+
+      document.getElementById('leadForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('leadName').value.trim();
+        const rawPhone = document.getElementById('leadPhone').value.replace(/[^\d]/g, '');
+        if (!/^0\d{9}$/.test(rawPhone)) {
+          alert('Vui lòng nhập đúng số điện thoại Việt Nam gồm 10 chữ số (VD: 0912345678).');
+          document.getElementById('leadPhone').focus();
+          return;
+        }
+        const btn = document.getElementById('btnSubmitLead');
+        btn.disabled = true;
+        btn.textContent = 'Đang giữ suất & gửi bảng tính...';
+
+        const lead = {
+          id: 'DG-' + String(Date.now()).slice(-5),
+          customerName: name,
+          phone: rawPhone,
+          province: document.getElementById('leadProvince').value,
+          appointmentTime: document.getElementById('leadMode').value,
+          assetType: currentCalc.assetType,
+          vehicleModel: currentCalc.vehicleLabel,
+          cavetStatus: currentCalc.cavet,
+          valuation: currentCalc.valuation,
+          maxApproved: currentCalc.maxApproved,
+          requestedAmount: currentCalc.wanted,
+          amountFormatted: fmtVnd(currentCalc.wanted),
+          termMonths: currentCalc.term,
+          monthly: currentCalc.monthly,
+          disbursementTime: currentCalc.disbursementTime,
+          grade: currentCalc.grade,
+          escalated: currentCalc.isTough,
+          source: sourceLabel,
+          refCode,
+        };
+
+        lastSubmittedLead = lead;
+        try {
+          const saved = await submitLeadToBackend(lead);
+          lead.id = saved.id || lead.id;
+          lead.dossierId = saved.dossierId || '';
+          lead.grade = saved.grade || lead.grade;
+        } catch (err) {
+          alert('Chưa gửi được yêu cầu: ' + err.message + '. Vui lòng thử lại hoặc gọi Hotline ' + hotline);
+          btn.disabled = false;
+          btn.textContent = 'NHẬN BẢNG TÍNH & GIỮ SUẤT GIẢI NGÂN NGAY →';
+          return;
+        }
+
+        document.getElementById('leadForm').hidden = true;
+        document.getElementById('successBox').hidden = false;
+        document.getElementById('successDetail').innerHTML =
+          `Mã ưu tiên: <strong class="mono">${lead.id}</strong>${lead.dossierId ? ` (Hồ sơ: <span class="mono">${lead.dossierId}</span>)` : ''} · <strong>${lead.customerName}</strong> (<span class="mono">${lead.phone}</span>)<br>` +
+          `Gói đề xuất: <strong>${lead.amountFormatted}</strong> bằng cavet <strong>${lead.vehicleModel}</strong> (góp ${lead.termMonths}T dự kiến ~${fmtVnd(lead.monthly)}/tháng).<br>` +
+          `<strong>Chuyên viên ${brandName} đang gọi xác nhận trong 3 phút tới!</strong>`;
+        btn.disabled = false;
+        btn.textContent = 'NHẬN BẢNG TÍNH & GIỮ SUẤT GIẢI NGÂN NGAY →';
+      });
+
+      document.getElementById('btnDownloadQuotePng').addEventListener('click', () => {
+        if (lastSubmittedLead) drawQuotePng(lastSubmittedLead);
+      });
+      document.getElementById('btnCalcAgain').addEventListener('click', () => {
+        document.getElementById('successBox').hidden = true;
+        document.getElementById('leadForm').hidden = false;
+        document.getElementById('leadForm').reset();
+      });
+
+      populateModels();
+    })();
+  </script>
+</body>
+</html>

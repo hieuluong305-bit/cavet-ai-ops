@@ -1,3 +1,9 @@
+let authTokenGetter = null;
+
+export function setAuthTokenGetter(fn) {
+  authTokenGetter = fn;
+}
+
 export function esc(str = '') {
   return String(str)
     .replaceAll('&', '&amp;')
@@ -43,18 +49,26 @@ export function showToast(message, type = 'info') {
     el.style.opacity = '0';
     el.style.transition = 'opacity 200ms ease';
     setTimeout(() => el.remove(), 220);
-  }, 3800);
+  }, 4200);
 }
 
 export async function api(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (typeof authTokenGetter === 'function') {
+    const token = await authTokenGetter();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
   const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
+    headers,
     body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `HTTP ${res.status}`);
+    const err = new Error(data.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }

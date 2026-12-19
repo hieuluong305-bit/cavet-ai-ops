@@ -1,232 +1,411 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { createDefaultUsers } from './auth.js';
+import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { createCleanData } from './cleanState.js';
 import { DEFAULT_BRANCHES, VEHICLE_VALUATION_CATALOG } from './policy.js';
-import { createInitialData } from './seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, '../data'));
-const SQLITE_PATH = path.join(DATA_DIR, 'cavet-ops.sqlite');
-const LEGACY_JSON_PATH = path.join(DATA_DIR, 'cavet-db.json');
+const FIREBASE_CONFIG_PATH = path.resolve(__dirname, '../firebase-applet-config.json');
 
-const COLLECTIONS = [
-  'users',
-  'branches',
-  'vehicleCatalog',
-  'groups',
-  'signalLeads',
-  'chatSessions',
-  'approvals',
-  'dossiers',
-  'zaloGroupFeed',
-  'careTasks',
-  'communityPartners',
-  'competitorIntel',
-  'webhookLogs',
+export function loadFirebaseConfig() {
+  if (!fs.existsSync(FIREBASE_CONFIG_PATH)) {
+    throw new Error('Thiếu file firebase-applet-config.json');
+  }
+  return JSON.parse(fs.readFileSync(FIREBASE_CONFIG_PATH, 'utf8'));
+}
+
+let adminApp = null;
+let firestore = null;
+let state = null;
+let initPromise = null;
+let flushChain = Promise.resolve();
+let lastSnapshots = {
+  settings: '',
+  secrets: '',
+  collections: {},
+};
+
+const COLLECTION_MAP = {
+  users: 'appUsers',
+  branches: 'branches',
+  vehicleCatalog: 'vehicleCatalog',
+  groups: 'groups',
+  signalLeads: 'signalLeads',
+  chatSessions: 'chatSessions',
+  approvals: 'approvals',
+  dossiers: 'dossiers',
+  zaloGroupFeed: 'zaloGroupFeed',
+  careTasks: 'careTasks',
+  communityPartners: 'communityPartners',
+  competitorIntel: 'competitorIntel',
+  webhookLogs: 'webhookLogs',
+};
+
+const COLLECTIONS = Object.keys(COLLECTION_MAP);
+const SECRET_KEYS = [
+  'geminiApiKey',
+  'fbPageAccessToken',
+  'zaloOaAccessToken',
+  'zaloGroupSecret',
+  'telegramBotToken',
+  'telegramWebhookSecret',
+  'n8nApiKey',
+  'googleServiceAccountJson',
+  'socialFeedUrl',
+  'zaloZnsTemplateD1',
+  'zaloZnsTemplateT3',
 ];
 
-let sqlite = null;
-let state = null;
-
-function openSqlite() {
-  if (sqlite) return sqlite;
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+export function getAdminApp() {
+  if (adminApp) return adminApp;
+  const cfg = loadFirebaseConfig();
+  if (getApps().length > 0) {
+    adminApp = getApps()[0];
+  } else {
+    adminApp = initializeApp({
+      credential: applicationDefault(),
+      projectId: cfg.projectId,
+    });
   }
-  sqlite = new DatabaseSync(SQLITE_PATH);
-  sqlite.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA synchronous = NORMAL;
-
-    CREATE TABLE IF NOT EXISTS settings_kv (
-      key TEXT PRIMARY KEY,
-      value_json TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS records (
-      collection TEXT NOT NULL,
-      id TEXT NOT NULL,
-      sort_order INTEGER NOT NULL,
-      payload_json TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      PRIMARY KEY (collection, id)
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_records_collection_order
-      ON records (collection, sort_order);
-
-    CREATE TABLE IF NOT EXISTS dossiers_index (
-      id TEXT PRIMARY KEY,
-      customer_name TEXT,
-      phone TEXT,
-      province TEXT,
-      asset_type TEXT,
-      vehicle_model TEXT,
-      license_plate TEXT,
-      loan_amount REAL,
-      status TEXT,
-      advisor_name TEXT,
-      created_at TEXT
-    );
-  `);
-  return sqlite;
+  return adminApp;
 }
 
-function enrichDefaults(data) {
-  const defaults = createInitialData();
-  const mergedSettings = {
-    ...defaults.settings,
-    ...(data.settings || {}),
-    n8nApiKey: data.settings?.n8nApiKey || process.env.N8N_API_KEY || 'cavet_n8n_ops_2026',
-    telegramBotToken: data.settings?.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || '',
-    telegramWebhookSecret: data.settings?.telegramWebhookSecret || process.env.TELEGRAM_WEBHOOK_SECRET || 'cavet_tg_secret_2026',
-    zaloZnsTemplateD1: data.settings?.zaloZnsTemplateD1 || process.env.ZALO_ZNS_TEMPLATE_D1 || '',
-    zaloZnsTemplateT3: data.settings?.zaloZnsTemplateT3 || process.env.ZALO_ZNS_TEMPLATE_T3 || '',
-    googleServiceAccountJson: data.settings?.googleServiceAccountJson || process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '',
+export function getFirestoreDb() {
+  if (firestore) return firestore;
+  const cfg = loadFirebaseConfig();
+  firestore = getFirestore(getAdminApp(), cfg.firestoreDatabaseId);
+  return firestore;
+}
+
+function getPrimaryAdminEmail() {
+  return String(process.env.ADMIN_EMAIL || 'hieuluong305@gmail.com').trim().toLowerCase();
+}
+
+function generateSecureToken(prefix = '') {
+  return prefix + crypto.randomBytes(18).toString('base64url');
+}
+
+function hydrateEffectiveSecrets(storedSecrets = {}) {
+  const clean = createCleanData().secrets;
+  const merged = { ...clean, ...storedSecrets };
+  // Biến môi trường (khi nâng cấp Secret Manager) luôn ưu tiên nếu có
+  const envOverrides = {
+    geminiApiKey: process.env.GEMINI_API_KEY,
+    fbPageAccessToken: process.env.FB_PAGE_ACCESS_TOKEN,
+    zaloOaAccessToken: process.env.ZALO_OA_ACCESS_TOKEN,
+    zaloGroupSecret: process.env.ZALO_GROUP_WEBHOOK_SECRET,
+    telegramBotToken: process.env.TELEGRAM_BOT_TOKEN,
+    telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET,
+    n8nApiKey: process.env.N8N_API_KEY,
+    googleServiceAccountJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
+    socialFeedUrl: process.env.SOCIAL_LISTENING_FEED_URL,
+    zaloZnsTemplateD1: process.env.ZALO_ZNS_TEMPLATE_D1,
+    zaloZnsTemplateT3: process.env.ZALO_ZNS_TEMPLATE_T3,
   };
-
-  return {
-    settings: mergedSettings,
-    users: Array.isArray(data.users) && data.users.length ? data.users : createDefaultUsers(),
-    branches: Array.isArray(data.branches) && data.branches.length ? data.branches : structuredClone(DEFAULT_BRANCHES),
-    vehicleCatalog: Array.isArray(data.vehicleCatalog) && data.vehicleCatalog.length ? data.vehicleCatalog : structuredClone(VEHICLE_VALUATION_CATALOG),
-    groups: data.groups || defaults.groups,
-    signalLeads: data.signalLeads || defaults.signalLeads,
-    chatSessions: data.chatSessions || defaults.chatSessions,
-    approvals: data.approvals || defaults.approvals,
-    dossiers: data.dossiers || defaults.dossiers,
-    zaloGroupFeed: data.zaloGroupFeed || defaults.zaloGroupFeed,
-    careTasks: data.careTasks || defaults.careTasks,
-    communityPartners: data.communityPartners || defaults.communityPartners,
-    competitorIntel: data.competitorIntel || defaults.competitorIntel,
-    webhookLogs: data.webhookLogs || defaults.webhookLogs,
-  };
-}
-
-function loadFromSqlite() {
-  const conn = openSqlite();
-  const settingRow = conn.prepare('SELECT value_json FROM settings_kv WHERE key = ?').get('app_settings');
-  if (!settingRow) return null;
-
-  const loaded = { settings: JSON.parse(settingRow.value_json) };
-  const stmt = conn.prepare('SELECT payload_json FROM records WHERE collection = ? ORDER BY sort_order ASC');
-  for (const col of COLLECTIONS) {
-    const rows = stmt.all(col);
-    loaded[col] = rows.map((r) => JSON.parse(r.payload_json));
+  for (const [k, v] of Object.entries(envOverrides)) {
+    if (typeof v === 'string' && v.trim()) merged[k] = v.trim();
   }
-  return enrichDefaults(loaded);
+  if (!merged.n8nApiKey) merged.n8nApiKey = generateSecureToken('n8n_');
+  if (!merged.telegramWebhookSecret) merged.telegramWebhookSecret = generateSecureToken('tg_');
+  if (!merged.zaloGroupSecret) merged.zaloGroupSecret = generateSecureToken('zalo_');
+  return merged;
 }
 
-function ensureLoaded() {
-  if (state) return state;
-  const fromDb = loadFromSqlite();
-  if (fromDb) {
-    state = fromDb;
-    return state;
-  }
-
-  // Di chuyển dữ liệu từ file JSON cũ nếu có, hoặc khởi tạo mới
-  if (fs.existsSync(LEGACY_JSON_PATH)) {
-    try {
-      const legacy = JSON.parse(fs.readFileSync(LEGACY_JSON_PATH, 'utf8'));
-      state = enrichDefaults(legacy);
-      saveDb();
-      return state;
-    } catch (err) {
-      console.warn('Không đọc được JSON cũ, khởi tạo SQLite mới:', err.message);
-    }
-  }
-
-  state = enrichDefaults(createInitialData());
-  saveDb();
-  return state;
-}
-
-export function getDb() {
-  return ensureLoaded();
-}
-
-export function saveDb() {
+function syncRuntimeAliases() {
   if (!state) return;
-  const conn = openSqlite();
-  const stamp = nowVnString();
+  // Cung cấp view hợp nhất trên state.settings cho các module server/connectors/aiEngine/sheetsSync
+  // nhưng khi ghi xuống Firestore, SECRET_KEYS luôn được tách riêng vào systemSecrets/config!
+  for (const k of SECRET_KEYS) {
+    state.settings[k] = state.secrets[k] || '';
+  }
+}
 
-  conn.exec('BEGIN IMMEDIATE');
+function extractPersistableSettings() {
+  const out = { ...state.settings };
+  for (const k of SECRET_KEYS) delete out[k];
+  return out;
+}
+
+function extractPersistableSecrets() {
+  const out = {};
+  for (const k of SECRET_KEYS) {
+    const val = state.settings[k] !== undefined ? state.settings[k] : state.secrets[k];
+    out[k] = typeof val === 'string' ? val : String(val || '');
+    state.secrets[k] = out[k];
+  }
+  return out;
+}
+
+function makeDefaultAdminUser() {
+  const email = getPrimaryAdminEmail();
+  return {
+    id: email,
+    uid: '',
+    email,
+    fullName: 'Quản trị viên hệ thống',
+    role: 'admin',
+    branch: 'Trụ sở chính (Toàn quốc)',
+    active: true,
+    createdAt: nowVnString(),
+    lastLoginAt: '',
+  };
+}
+
+function snapshotCollectionMap(list) {
+  const map = new Map();
+  (list || []).forEach((item, idx) => {
+    const id = String(item?.id || item?.email || `row-${idx + 1}`).replaceAll('/', '_');
+    const record = { ...item, id, _sortOrder: idx };
+    map.set(id, JSON.stringify(record));
+  });
+  return map;
+}
+
+function captureAllSnapshots() {
+  lastSnapshots = {
+    settings: JSON.stringify(extractPersistableSettings()),
+    secrets: JSON.stringify(extractPersistableSecrets()),
+    collections: {},
+  };
+  for (const col of COLLECTIONS) {
+    lastSnapshots.collections[col] = snapshotCollectionMap(state[col]);
+  }
+}
+
+async function commitBatches(fsDb, ops) {
+  const CHUNK = 400;
+  for (let i = 0; i < ops.length; i += CHUNK) {
+    const batch = fsDb.batch();
+    for (const op of ops.slice(i, i + CHUNK)) {
+      if (op.type === 'set') batch.set(op.ref, op.data);
+      else batch.delete(op.ref);
+    }
+    await batch.commit();
+  }
+}
+
+export async function initDb() {
+  if (state) return state;
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    const fsDb = getFirestoreDb();
+    const [settingsSnap, secretsSnap, ...colSnaps] = await Promise.all([
+      fsDb.collection('settings').doc('app').get(),
+      fsDb.collection('systemSecrets').doc('config').get(),
+      ...COLLECTIONS.map((col) => fsDb.collection(COLLECTION_MAP[col]).get()),
+    ]);
+
+    const clean = createCleanData();
+    const isFresh = !settingsSnap.exists;
+
+    const loadedSettings = settingsSnap.exists
+      ? { ...clean.settings, ...settingsSnap.data() }
+      : clean.settings;
+
+    const loadedSecrets = hydrateEffectiveSecrets(secretsSnap.exists ? secretsSnap.data() : {});
+
+    state = {
+      settings: loadedSettings,
+      secrets: loadedSecrets,
+    };
+
+    COLLECTIONS.forEach((col, i) => {
+      const snap = colSnaps[i];
+      if (snap && !snap.empty) {
+        const docs = snap.docs
+          .map((d) => ({ ...d.data(), id: d.id }))
+          .sort((a, b) => (Number(a._sortOrder ?? 0) - Number(b._sortOrder ?? 0)))
+          .map(({ _sortOrder, ...rest }) => rest);
+        state[col] = docs;
+      } else {
+        state[col] = [];
+      }
+    });
+
+    if (isFresh) {
+      state.branches = structuredClone(DEFAULT_BRANCHES);
+      state.vehicleCatalog = structuredClone(VEHICLE_VALUATION_CATALOG);
+      state.groups = clean.groups;
+      state.users = [makeDefaultAdminUser()];
+    } else {
+      if (!state.branches.length) state.branches = structuredClone(DEFAULT_BRANCHES);
+      if (!state.vehicleCatalog.length) state.vehicleCatalog = structuredClone(VEHICLE_VALUATION_CATALOG);
+      if (!state.groups.length) state.groups = clean.groups;
+      // Đảm bảo email chủ sở hữu luôn có quyền admin nếu chưa tồn tại
+      const adminEmail = getPrimaryAdminEmail();
+      if (!state.users.some((u) => String(u.email || '').toLowerCase() === adminEmail)) {
+        state.users.unshift(makeDefaultAdminUser());
+      }
+    }
+
+    syncRuntimeAliases();
+
+    // Lưu cấu hình ban đầu nếu DB mới tinh hoặc vừa tạo token webhook tự động
+    if (isFresh || !secretsSnap.exists) {
+      await flushDb();
+    } else {
+      captureAllSnapshots();
+    }
+
+    return state;
+  })();
+
   try {
-    conn
-      .prepare('INSERT OR REPLACE INTO settings_kv (key, value_json, updated_at) VALUES (?, ?, ?)')
-      .run('app_settings', JSON.stringify(state.settings), stamp);
-
-    const delCol = conn.prepare('DELETE FROM records WHERE collection = ?');
-    const insRec = conn.prepare(
-      'INSERT INTO records (collection, id, sort_order, payload_json, updated_at) VALUES (?, ?, ?, ?, ?)'
-    );
-
-    for (const col of COLLECTIONS) {
-      delCol.run(col);
-      const list = Array.isArray(state[col]) ? state[col] : [];
-      list.forEach((item, idx) => {
-        const recId = String(item?.id || `${col}-${idx + 1}`);
-        insRec.run(col, recId, idx, JSON.stringify(item), stamp);
-      });
-    }
-
-    // Cập nhật bảng chỉ mục SQL phẳng cho dossiers (dễ truy vấn BI / Metabase / báo cáo SQL)
-    conn.exec('DELETE FROM dossiers_index');
-    const insDos = conn.prepare(`
-      INSERT INTO dossiers_index (
-        id, customer_name, phone, province, asset_type, vehicle_model,
-        license_plate, loan_amount, status, advisor_name, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    for (const d of state.dossiers || []) {
-      insDos.run(
-        d.id,
-        d.customerName || '',
-        d.phone || '',
-        d.province || '',
-        d.assetType || '',
-        d.vehicleModel || '',
-        d.licensePlate || '',
-        Number(d.loanAmount) || 0,
-        d.status || '',
-        d.advisorName || '',
-        d.createdAt || stamp
-      );
-    }
-
-    conn.exec('COMMIT');
+    return await initPromise;
   } catch (err) {
-    conn.exec('ROLLBACK');
+    initPromise = null;
     throw err;
   }
 }
 
-export function resetDb() {
-  const prevUsers = state?.users;
-  const prevSessionSecret = state?.settings?.sessionSecret;
-  state = enrichDefaults(createInitialData());
-  if (Array.isArray(prevUsers) && prevUsers.length) {
-    state.users = prevUsers;
+export function getDb() {
+  if (!state) {
+    throw new Error('Cơ sở dữ liệu chưa được khởi tạo (initDb).');
   }
-  if (prevSessionSecret) {
-    state.settings.sessionSecret = prevSessionSecret;
-  }
-  saveDb();
+  return state;
+}
+
+export async function flushDb() {
+  if (!state) return;
+  const run = async () => {
+    const fsDb = getFirestoreDb();
+    const ops = [];
+
+    const nextSettings = extractPersistableSettings();
+    const nextSettingsJson = JSON.stringify(nextSettings);
+    if (nextSettingsJson !== lastSnapshots.settings) {
+      ops.push({
+        type: 'set',
+        ref: fsDb.collection('settings').doc('app'),
+        data: { ...nextSettings, updatedAt: new Date().toISOString() },
+      });
+    }
+
+    const nextSecrets = extractPersistableSecrets();
+    const nextSecretsJson = JSON.stringify(nextSecrets);
+    if (nextSecretsJson !== lastSnapshots.secrets) {
+      ops.push({
+        type: 'set',
+        ref: fsDb.collection('systemSecrets').doc('config'),
+        data: { ...nextSecrets, updatedAt: new Date().toISOString() },
+      });
+    }
+
+    syncRuntimeAliases();
+
+    const nextColSnapshots = {};
+    for (const col of COLLECTIONS) {
+      const colName = COLLECTION_MAP[col];
+      const prevMap = lastSnapshots.collections[col] || new Map();
+      const nextMap = snapshotCollectionMap(state[col]);
+      nextColSnapshots[col] = nextMap;
+
+      for (const [id, jsonStr] of nextMap.entries()) {
+        if (prevMap.get(id) !== jsonStr) {
+          ops.push({
+            type: 'set',
+            ref: fsDb.collection(colName).doc(id),
+            data: JSON.parse(jsonStr),
+          });
+        }
+      }
+      for (const prevId of prevMap.keys()) {
+        if (!nextMap.has(prevId)) {
+          ops.push({
+            type: 'delete',
+            ref: fsDb.collection(colName).doc(prevId),
+          });
+        }
+      }
+    }
+
+    if (ops.length > 0) {
+      await commitBatches(fsDb, ops);
+    }
+
+    lastSnapshots = {
+      settings: nextSettingsJson,
+      secrets: nextSecretsJson,
+      collections: nextColSnapshots,
+    };
+  };
+
+  flushChain = flushChain.then(run, run);
+  return flushChain;
+}
+
+export function saveDb() {
+  // Hỗ trợ tương thích cả gọi đồng bộ và `await saveDb()`
+  return flushDb().catch((err) => {
+    console.error('[Firestore Sync Error]', err.message);
+  });
+}
+
+export async function resetDb() {
+  const prevUsers = state?.users || [makeDefaultAdminUser()];
+  const prevSettings = state?.settings ? { ...state.settings } : createCleanData().settings;
+  const prevSecrets = state?.secrets ? { ...state.secrets } : hydrateEffectiveSecrets();
+  const prevBranches = state?.branches?.length ? state.branches : structuredClone(DEFAULT_BRANCHES);
+  const prevCatalog = state?.vehicleCatalog?.length ? state.vehicleCatalog : structuredClone(VEHICLE_VALUATION_CATALOG);
+  const clean = createCleanData();
+
+  state = {
+    settings: { ...prevSettings, lastSheetSyncAt: '' },
+    secrets: prevSecrets,
+    users: prevUsers,
+    branches: prevBranches,
+    vehicleCatalog: prevCatalog,
+    groups: clean.groups,
+    signalLeads: [],
+    chatSessions: [],
+    approvals: [],
+    dossiers: [],
+    zaloGroupFeed: [],
+    careTasks: [],
+    communityPartners: [],
+    competitorIntel: [],
+    webhookLogs: [],
+  };
+  syncRuntimeAliases();
+  await flushDb();
   return state;
 }
 
 export function getDbStats() {
-  openSqlite();
-  const sizeBytes = fs.existsSync(SQLITE_PATH) ? fs.statSync(SQLITE_PATH).size : 0;
+  const operationalCount = state
+    ? state.signalLeads.length +
+      state.chatSessions.length +
+      state.approvals.length +
+      state.dossiers.length +
+      state.careTasks.length +
+      state.communityPartners.length +
+      state.competitorIntel.length
+    : 0;
   return {
-    engine: 'SQLite 3 (WAL ACID · node:sqlite)',
-    path: SQLITE_PATH,
-    sizeKb: Math.round((sizeBytes / 1024) * 10) / 10,
+    engine: 'Dữ liệu trực tuyến thời gian thực',
+    recordsCount: operationalCount,
+    status: 'Đã đồng bộ',
   };
+}
+
+export function nextDocId(collectionName, prefix, startNum = 101) {
+  const db = getDb();
+  const list = Array.isArray(db[collectionName]) ? db[collectionName] : [];
+  let maxNum = startNum - 1;
+  const re = new RegExp(`^${prefix.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}(\\d+)$`);
+  for (const item of list) {
+    const m = String(item?.id || '').match(re);
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  }
+  const next = maxNum + 1;
+  return `${prefix}${String(next).padStart(prefix.startsWith('HS-') ? 3 : 3, '0')}`;
 }
 
 export function nowVnString() {
@@ -255,8 +434,9 @@ export function timeVnShort() {
 export function addWebhookLog({ channel, direction = 'INBOUND', status = '200 OK', summary }) {
   const db = getDb();
   const entry = {
-    id: `WH-${String(db.webhookLogs.length + 1).padStart(2, '0')}`,
+    id: `WH-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     time: timeVnShort(),
+    at: nowVnString(),
     channel,
     direction,
     status,
@@ -267,3 +447,5 @@ export function addWebhookLog({ channel, direction = 'INBOUND', status = '200 OK
   saveDb();
   return entry;
 }
+
+export { getPrimaryAdminEmail };

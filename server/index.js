@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import cors from 'cors';
 import express from 'express';
 import path from 'node:path';
@@ -14,35 +16,69 @@ import {
 } from './aiEngine.js';
 import {
   attachAuth,
-  clearSessionCookie,
-  createSessionToken,
-  hashPassword,
   requireAuth,
   requirePermission,
   sanitizeUser,
-  setSessionCookie,
-  verifyPassword,
 } from './auth.js';
 import {
   sendFacebookMessengerText,
+  sendTelegramGroupMessage,
   sendZaloOaMessage,
   sendZaloZnsTemplate,
+  setTelegramWebhook,
 } from './connectors.js';
-import { addWebhookLog, getDb, getDbStats, nowVnString, resetDb, saveDb, timeVnShort } from './db.js';
-import { estimateLoanOffer, formatShortVnd, formatVnd } from './policy.js';
-import { syncAllToGoogleSheets } from './sheetsSync.js';
+import {
+  addWebhookLog,
+  flushDb,
+  getDb,
+  getDbStats,
+  initDb,
+  loadFirebaseConfig,
+  nextDocId,
+  nowVnString,
+  resetDb,
+  timeVnShort,
+} from './db.js';
+import { detectEscalationTrigger, estimateLoanOffer, formatShortVnd, formatVnd } from './policy.js';
+import { pushPublicLeadToSheetsBridge, syncAllToGoogleSheets } from './sheetsSync.js';
 import { createWebhookRouter } from './webhooks.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '../public');
-const PORT = Number(process.env.PORT || 3456);
+const PORT = Number(process.env.PORT || 8080);
+const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(cors());
-app.use(express.json({ limit: '12mb' })); // Hỗ trợ upload ảnh chụp cavet / CCCD độ phân giải cao
+app.use(express.json({ limit: '128kb' }));
 app.use(attachAuth);
 app.use(express.static(PUBLIC_DIR));
 app.get('/favicon.ico', (_req, res) => res.status(204).end());
+app.get('/dinh-gia', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'dinh-gia.html')));
+
+const largeJsonParser = express.json({ limit: '12mb' });
+
+// Rate limiter nhẹ cho các endpoint công khai (lead capture, chat widget)
+const rateBuckets = new Map();
+function simpleRateLimit(maxPerMin = 20) {
+  return (req, res, next) => {
+    const key = `${req.ip}:${req.path}`;
+    const now = Date.now();
+    const bucket = (rateBuckets.get(key) || []).filter((ts) => now - ts < 60_000);
+    if (bucket.length >= maxPerMin) {
+      return res.status(429).json({ error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.' });
+    }
+    bucket.push(now);
+    rateBuckets.set(key, bucket);
+    if (rateBuckets.size > 500) {
+      for (const [k, list] of rateBuckets.entries()) {
+        if (!list.some((ts) => now - ts < 60_000)) rateBuckets.delete(k);
+      }
+    }
+    return next();
+  };
+}
 
 function maskSecret(val = '') {
   const s = String(val || '').trim();
@@ -51,32 +87,99 @@ function maskSecret(val = '') {
   return '••••••••••••' + s.slice(-4);
 }
 
+function safeEqual(a = '', b = '') {
+  const bufA = Buffer.from(String(a || ''));
+  const bufB = Buffer.from(String(b || ''));
+  if (!bufA.length || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function isSafeHttpsUrl(raw = '') {
+  try {
+    const u = new URL(String(raw).trim());
+    if (u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    if (
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      h === '0.0.0.0' ||
+      h === '::1' ||
+      h.endsWith('.local') ||
+      h.startsWith('10.') ||
+      h.startsWith('192.168.') ||
+      h.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeChatSession(s) {
+  if (!s) return s;
+  const { publicSessionToken, ...rest } = s;
+  return rest;
+}
+
 function buildPublicState(currentUser = null) {
   const db = getDb();
-  const hasGeminiKey = Boolean((db.settings.geminiApiKey || process.env.GEMINI_API_KEY || '').trim());
-  const hasFbToken = Boolean((db.settings.fbPageAccessToken || process.env.FB_PAGE_ACCESS_TOKEN || '').trim());
-  const hasZaloToken = Boolean((db.settings.zaloOaAccessToken || process.env.ZALO_OA_ACCESS_TOKEN || '').trim());
-  const hasTelegramToken = Boolean((db.settings.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || '').trim());
-  const hasServiceAccount = Boolean(
-    (db.settings.googleServiceAccountJson || process.env.GOOGLE_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_SERVICE_ACCOUNT_FILE || '').trim()
-  );
+  const isAdmin = Boolean(currentUser?.permissions?.includes('manage_settings'));
+  const canViewAll = Boolean(currentUser?.permissions?.includes('view_all'));
+  const hasGeminiKey = Boolean((db.settings.geminiApiKey || '').trim());
+  const hasFbToken = Boolean((db.settings.fbPageAccessToken || '').trim());
+  const hasZaloToken = Boolean((db.settings.zaloOaAccessToken || '').trim());
+  const hasTelegramToken = Boolean((db.settings.telegramBotToken || '').trim());
+  const hasServiceAccount = Boolean((db.settings.googleServiceAccountJson || '').trim());
+  const hasSheetsBridge = Boolean((db.settings.sheetsScriptUrl || '').trim());
+  const hasSocialFeed = Boolean((db.settings.socialFeedUrl || '').trim());
 
   const sanitizedSettings = {
-    ...db.settings,
-    sessionSecret: undefined,
-    geminiApiKey: maskSecret(db.settings.geminiApiKey),
-    fbPageAccessToken: maskSecret(db.settings.fbPageAccessToken),
-    zaloOaAccessToken: maskSecret(db.settings.zaloOaAccessToken),
-    telegramBotToken: maskSecret(db.settings.telegramBotToken),
-    googleServiceAccountJson: hasServiceAccount ? 'Đã cấu hình Service Account JSON' : '',
+    brandName: db.settings.brandName,
+    hotline: db.settings.hotline,
+    zaloPhone: db.settings.zaloPhone,
+    workingHours: db.settings.workingHours,
+    motoMin: db.settings.motoMin,
+    motoMax: db.settings.motoMax,
+    carMin: db.settings.carMin,
+    carMax: db.settings.carMax,
+    maxLtvPercent: db.settings.maxLtvPercent,
+    monthlyRatePercent: db.settings.monthlyRatePercent,
+    monthlyFeePercent: db.settings.monthlyFeePercent,
+    provinces: db.settings.provinces,
+    geminiModel: db.settings.geminiModel,
+    geminiFastModel: db.settings.geminiFastModel,
+    googleSheetId: db.settings.googleSheetId,
+    sheetsScriptUrl: isAdmin ? db.settings.sheetsScriptUrl : '',
+    telegramChatId: isAdmin ? db.settings.telegramChatId : '',
+    autoSyncSheets: db.settings.autoSyncSheets,
+    fbVerifyToken: isAdmin ? db.settings.fbVerifyToken : '',
+    nightlyScanWindow: db.settings.nightlyScanWindow,
+    lastSheetSyncAt: db.settings.lastSheetSyncAt,
+    geminiApiKey: isAdmin ? maskSecret(db.settings.geminiApiKey) : '',
+    fbPageAccessToken: isAdmin ? maskSecret(db.settings.fbPageAccessToken) : '',
+    zaloOaAccessToken: isAdmin ? maskSecret(db.settings.zaloOaAccessToken) : '',
+    telegramBotToken: isAdmin ? maskSecret(db.settings.telegramBotToken) : '',
+    telegramWebhookSecret: isAdmin ? maskSecret(db.settings.telegramWebhookSecret) : '',
+    zaloGroupSecret: isAdmin ? maskSecret(db.settings.zaloGroupSecret) : '',
+    n8nApiKey: isAdmin ? maskSecret(db.settings.n8nApiKey) : '',
+    googleServiceAccountJson: isAdmin && hasServiceAccount ? 'Đã cấu hình Service Account JSON' : '',
+    socialFeedUrl: isAdmin && hasSocialFeed ? maskSecret(db.settings.socialFeedUrl) : '',
+    zaloZnsTemplateD1: isAdmin ? db.settings.zaloZnsTemplateD1 || '' : '',
+    zaloZnsTemplateT3: isAdmin ? db.settings.zaloZnsTemplateT3 || '' : '',
     hasGeminiKey,
     hasFbToken,
     hasZaloToken,
     hasTelegramToken,
+    hasTelegramChatId: Boolean((db.settings.telegramChatId || '').trim()),
     hasServiceAccount,
+    hasSheetsBridge,
+    hasSocialFeed,
     aiModeLabel: hasGeminiKey
-      ? `Gemini Live (${db.settings.geminiModel || 'gemini-4-hydrogen'})`
-      : 'Smart Engine (Sẵn sàng gắn Gemini API Key)',
+      ? `AI Live (${db.settings.geminiModel || 'gemini-4-hydrogen'})`
+      : 'Chưa gắn API Key AI',
   };
 
   const totalDisbursedValue = db.dossiers
@@ -111,108 +214,256 @@ function buildPublicState(currentUser = null) {
     dbStats: getDbStats(),
     settings: sanitizedSettings,
     kpis,
-    users: (db.users || []).map(sanitizeUser),
+    users: isAdmin ? (db.users || []).map(sanitizeUser) : [],
     branches: db.branches || [],
     vehicleCatalog: db.vehicleCatalog || [],
     groups: db.groups,
     signalLeads: db.signalLeads,
-    chatSessions: db.chatSessions,
+    chatSessions: db.chatSessions.map(sanitizeChatSession),
     approvals: db.approvals,
-    dossiers: db.dossiers,
+    dossiers: canViewAll ? db.dossiers : db.dossiers.filter((d) => d.advisorName === currentUser?.fullName || d.advisorName === 'Tự động Web'),
     zaloGroupFeed: db.zaloGroupFeed,
-    careTasks: db.careTasks,
+    careTasks: canViewAll ? db.careTasks : [],
     communityPartners: db.communityPartners,
     competitorIntel: db.competitorIntel,
-    webhookLogs: db.webhookLogs,
+    webhookLogs: isAdmin ? db.webhookLogs : [],
   };
 }
 
+// Middleware bảo vệ API n8n / Cron bằng header x-n8n-key hoặc quyền quản trị
+function requireN8nKey(req, res, next) {
+  const db = getDb();
+  const key = String(req.headers['x-n8n-key'] || '');
+  if (
+    req.user?.permissions?.includes('manage_settings') ||
+    (key && db.settings.n8nApiKey && safeEqual(key, db.settings.n8nApiKey))
+  ) {
+    return next();
+  }
+  return res.status(403).json({ error: 'Thiếu hoặc sai khóa x-n8n-key' });
+}
+
 // ============================================================
-// PUBLIC HEALTH & AUTH ROUTES
+// PUBLIC HEALTH, CONFIG & CUSTOMER LEAD CAPTURE
 // ============================================================
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'CavetAI Ops Production', db: getDbStats(), time: nowVnString() });
+  res.json({ ok: true, service: 'CavetAI Ops Live', db: getDbStats(), time: nowVnString() });
 });
 
-app.get('/api/auth/me', (req, res) => {
-  res.json({ authenticated: Boolean(req.user), user: req.user || null });
-});
-
-app.post('/api/auth/login', (req, res) => {
-  const db = getDb();
-  const username = String(req.body?.username || '').trim().toLowerCase();
-  const password = String(req.body?.password || '');
-  const found = (db.users || []).find((u) => u.username.toLowerCase() === username && u.active !== false);
-
-  if (!found || !verifyPassword(password, found.passwordHash)) {
-    return res.status(401).json({ error: 'Sai tên đăng nhập hoặc mật khẩu.' });
-  }
-
-  found.lastLoginAt = nowVnString();
-  saveDb();
-
-  const token = createSessionToken(found);
-  setSessionCookie(res, token);
-  const user = sanitizeUser(found);
-
-  addWebhookLog({
-    channel: 'Auth RBAC',
-    direction: 'INTERNAL',
-    status: 'LOGIN',
-    summary: `${user.fullName} (${user.roleLabel}) đã đăng nhập hệ thống`,
+app.get('/api/public/firebase-config', (_req, res) => {
+  const cfg = loadFirebaseConfig();
+  res.json({
+    apiKey: cfg.apiKey,
+    authDomain: cfg.authDomain,
+    projectId: cfg.projectId,
+    storageBucket: cfg.storageBucket,
+    messagingSenderId: cfg.messagingSenderId,
+    appId: cfg.appId,
   });
-
-  res.json({ ok: true, user, state: buildPublicState(user) });
 });
 
-app.post('/api/auth/logout', (_req, res) => {
-  clearSessionCookie(res);
-  res.json({ ok: true });
+app.get('/api/public/config', (_req, res) => {
+  const db = getDb();
+  res.json({
+    brandName: db.settings.brandName,
+    hotline: db.settings.hotline,
+    zaloPhone: db.settings.zaloPhone || '0909886868',
+    workingHours: db.settings.workingHours,
+    motoMin: db.settings.motoMin,
+    motoMax: db.settings.motoMax,
+    carMin: db.settings.carMin,
+    carMax: db.settings.carMax,
+    maxLtvPercent: db.settings.maxLtvPercent,
+    monthlyRatePercent: db.settings.monthlyRatePercent,
+    monthlyFeePercent: db.settings.monthlyFeePercent,
+    branches: db.branches.filter((b) => b.active !== false).map((b) => `${b.name} — ${b.address}`),
+    vehicleCatalog: db.vehicleCatalog,
+  });
 });
 
-// Full dashboard state (requires authenticated operator)
+app.post('/api/public/leads', simpleRateLimit(15), async (req, res) => {
+  try {
+    const db = getDb();
+    const raw = req.body || {};
+    const customerName = String(raw.customerName || '').trim().slice(0, 120);
+    const phone = String(raw.phone || '').replace(/[^\d+]/g, '').slice(0, 20);
+    const vehicleModel = String(raw.vehicleModel || '').trim().slice(0, 150);
+    const province = String(raw.province || 'TP.HCM').trim().slice(0, 80);
+    const cavetStatus = String(raw.cavetStatus || 'Chính chủ, gốc đủ').trim().slice(0, 120);
+    const rawAmt = Number(raw.requestedAmount);
+    const requestedAmount = Number.isFinite(rawAmt) ? Math.min(db.settings.carMax || 2_000_000_000, Math.max(0, rawAmt)) : 0;
+    const termMonths = Math.min(36, Math.max(3, Number(raw.termMonths) || 12));
+    const appointmentTime = String(raw.appointmentTime || 'Gọi lại trong 3 phút').trim().slice(0, 120);
+    const refCode = String(raw.refCode || '').trim().slice(0, 60);
+    const source = String(raw.source || 'Trang Định Giá 15s').trim().slice(0, 120);
+    const note = String(raw.note || '').trim().slice(0, 500);
+
+    if (!customerName || phone.length < 9) {
+      return res.status(400).json({ error: 'Vui lòng nhập đầy đủ họ tên và số điện thoại hợp lệ.' });
+    }
+
+    const escCheck = detectEscalationTrigger(`${cavetStatus} ${note} ${requestedAmount >= 500_000_000 ? '500 triệu' : ''}`);
+    const escalated = Boolean(escCheck.shouldEscalate);
+    const isCar = requestedAmount > 55_000_000 || raw.assetType === 'Ô tô' || raw.assetType === 'Cavet Ô tô';
+    const grade = escalated ? 'B' : requestedAmount >= 100_000_000 ? 'A+' : 'A';
+    const amountFormatted = formatVnd(requestedAmount);
+    const leadId = nextDocId('chatSessions', 'WEB-', 101);
+
+    const session = {
+      id: leadId,
+      channel: source + (refCode ? ` (CTV: ${refCode})` : ''),
+      customerName,
+      phone,
+      vehicleModel: vehicleModel || (isCar ? 'Ô tô cá nhân' : 'Xe máy chính chủ'),
+      requestedAmount,
+      appointmentTime,
+      branch: province,
+      escalated,
+      escalationUrgency: escalated ? escCheck.urgency || 'CAO' : '',
+      escalationReason: escalated ? escCheck.reason || 'Hồ sơ cần cố vấn xác minh trực tiếp' : '',
+      status: escalated ? 'Chờ người thật gọi' : 'Đã chốt lịch hẹn',
+      updatedAt: nowVnString(),
+      messages: [
+        {
+          role: 'customer',
+          text: `Đăng ký từ ${source}: ${vehicleModel} · ${amountFormatted} (${termMonths} tháng) · ${cavetStatus}${note ? ' · ' + note : ''}`,
+          time: timeVnShort(),
+        },
+      ],
+    };
+    db.chatSessions.unshift(session);
+
+    const dossierId = nextDocId('dossiers', 'HS-2026-', 1);
+    const dossier = {
+      id: dossierId,
+      createdAt: nowVnString(),
+      zaloGroup: source,
+      advisorName: refCode ? `CTV: ${refCode}` : 'Tự động Web',
+      customerName,
+      phone,
+      province,
+      assetType: isCar ? 'Ô tô' : 'Xe máy',
+      vehicleModel: session.vehicleModel,
+      licensePlate: 'Chờ chụp tại PGD',
+      cavetStatus,
+      loanAmount: requestedAmount,
+      status: 'Mới tiếp nhận',
+      aiNotes: `Lead Hạng ${grade} từ ${source}${refCode ? ` · Mã CTV: ${refCode}` : ''}${note ? ` · ${note}` : ''}`,
+      rawZaloMessage: `Web Lead ${leadId} (${phone})`,
+    };
+    db.dossiers.unshift(dossier);
+
+    const tgResult = await sendTelegramGroupMessage({
+      chatId: db.settings.telegramChatId,
+      botToken: db.settings.telegramBotToken,
+      text:
+        `NỔ ĐƠN MỚI — HẠNG ${grade}\n` +
+        `Mã: ${leadId} / ${dossierId}\n` +
+        `Khách: ${customerName} | SĐT: ${phone}\n` +
+        `Xe: ${session.vehicleModel} (${cavetStatus})\n` +
+        `Số tiền: ${amountFormatted} (${termMonths} tháng)\n` +
+        `Khu vực: ${province} | Hẹn: ${appointmentTime}\n` +
+        `Nguồn: ${source}${refCode ? ` · CTV: ${refCode}` : ''}`,
+    });
+
+    const sheetResult = await pushPublicLeadToSheetsBridge({
+      id: leadId,
+      customerName,
+      phone,
+      vehicleModel: session.vehicleModel,
+      assetType: dossier.assetType,
+      cavetStatus,
+      requestedAmount,
+      amountFormatted,
+      termMonths,
+      province,
+      appointmentTime,
+      refCode,
+      source,
+      grade,
+      escalated,
+      note,
+    });
+
+    addWebhookLog({
+      channel: 'Trang Định Giá 15s (Live)',
+      direction: escalated ? 'ESCALATION' : 'INBOUND',
+      status: 'NEW LEAD',
+      summary: `Nổ đơn ${leadId} -> ${dossierId}: ${customerName} (${phone}) · ${formatShortVnd(requestedAmount)}${tgResult.delivered ? ' · Tele ✓' : ''}${sheetResult.delivered ? ' · Sheets ✓' : ''}`,
+    });
+    await flushDb();
+
+    return res.json({
+      ok: true,
+      id: leadId,
+      dossierId,
+      grade,
+      telegramSent: tgResult.delivered,
+      sheetsSynced: sheetResult.delivered,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================================
+// AUTH & STATE (Firebase Auth Google Sign-In)
+// ============================================================
+app.get('/api/auth/me', (req, res) => {
+  res.json({
+    authenticated: Boolean(req.user),
+    user: req.user || null,
+    error: req.authError || null,
+  });
+});
+
 app.get('/api/state', requireAuth, (req, res) => {
   res.json(buildPublicState(req.user));
 });
 
 // ============================================================
-// USER MANAGEMENT (Admin RBAC)
+// USER MANAGEMENT (Admin RBAC — Google Email Allowlist)
 // ============================================================
-app.post('/api/users', requirePermission('manage_users'), (req, res) => {
+app.post('/api/users', requirePermission('manage_users'), async (req, res) => {
   const db = getDb();
-  const { username = '', password = '', fullName = '', role = 'sale', branch = 'Toàn quốc' } = req.body || {};
-  const cleanUser = username.trim().toLowerCase();
-  if (!cleanUser || !password || !fullName.trim()) {
-    return res.status(400).json({ error: 'Cần nhập đầy đủ tên đăng nhập, mật khẩu và họ tên.' });
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const fullName = String(req.body?.fullName || '').trim();
+  const role = String(req.body?.role || 'sale');
+  const branch = String(req.body?.branch || 'Toàn quốc').trim();
+
+  if (!email || email.length > 200 || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email) || email.includes('/') || !fullName || fullName.length > 150) {
+    return res.status(400).json({ error: 'Cần nhập đầy đủ email Google hợp lệ và họ tên nhân sự.' });
   }
-  if ((db.users || []).some((u) => u.username.toLowerCase() === cleanUser)) {
-    return res.status(409).json({ error: 'Tên đăng nhập đã tồn tại.' });
+  if ((db.users || []).some((u) => String(u.email || '').toLowerCase() === email)) {
+    return res.status(409).json({ error: 'Email này đã có trong danh sách phân quyền.' });
   }
   if (!['admin', 'advisor', 'sale'].includes(role)) {
     return res.status(400).json({ error: 'Vai trò không hợp lệ (admin | advisor | sale).' });
   }
 
   const newUser = {
-    id: `USR-${String((db.users || []).length + 1).padStart(2, '0')}`,
-    username: cleanUser,
-    passwordHash: hashPassword(password),
-    fullName: fullName.trim(),
+    id: email,
+    uid: '',
+    email,
+    fullName,
     role,
-    branch: branch.trim() || 'Toàn quốc',
+    branch: branch || 'Toàn quốc',
     active: true,
+    createdAt: nowVnString(),
     lastLoginAt: '',
   };
   db.users.push(newUser);
-  saveDb();
+  await flushDb();
   res.json({ ok: true, user: sanitizeUser(newUser), state: buildPublicState(req.user) });
 });
 
-app.patch('/api/users/:id', requirePermission('manage_users'), (req, res) => {
+app.patch('/api/users/:id', requirePermission('manage_users'), async (req, res) => {
   const db = getDb();
-  const target = (db.users || []).find((u) => u.id === req.params.id);
+  const targetId = decodeURIComponent(req.params.id);
+  const target = (db.users || []).find((u) => u.id === targetId || u.email === targetId);
   if (!target) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
   if (typeof req.body?.active === 'boolean') {
-    if (target.id === req.user.id && !req.body.active) {
+    if (target.email === req.user.email && !req.body.active) {
       return res.status(400).json({ error: 'Không thể tự khóa tài khoản đang đăng nhập.' });
     }
     target.active = req.body.active;
@@ -220,18 +471,16 @@ app.patch('/api/users/:id', requirePermission('manage_users'), (req, res) => {
   if (req.body?.role && ['admin', 'advisor', 'sale'].includes(req.body.role)) {
     target.role = req.body.role;
   }
-  if (req.body?.password && String(req.body.password).length >= 6) {
-    target.passwordHash = hashPassword(req.body.password);
-  }
   if (req.body?.branch) target.branch = String(req.body.branch).trim();
-  saveDb();
+  if (req.body?.fullName) target.fullName = String(req.body.fullName).trim();
+  await flushDb();
   res.json({ ok: true, user: sanitizeUser(target), state: buildPublicState(req.user) });
 });
 
 // ============================================================
-// DYNAMIC POLICY: VEHICLE VALUATION CATALOG & BRANCHES (Admin)
+// DYNAMIC POLICY: VEHICLE VALUATION CATALOG & BRANCHES
 // ============================================================
-app.post('/api/policy/vehicles', requirePermission('manage_policy'), (req, res) => {
+app.post('/api/policy/vehicles', requirePermission('manage_policy'), async (req, res) => {
   const db = getDb();
   const { label = '', type = 'Ô tô', basePrice = 300_000_000, keywords = '' } = req.body || {};
   if (!label.trim()) return res.status(400).json({ error: 'Cần nhập tên dòng xe.' });
@@ -241,42 +490,42 @@ app.post('/api/policy/vehicles', requirePermission('manage_policy'), (req, res) 
     .filter(Boolean);
 
   const entry = {
-    id: `VEH-${String((db.vehicleCatalog || []).length + 1).padStart(2, '0')}`,
+    id: nextDocId('vehicleCatalog', 'VEH-', 1),
     label: label.trim(),
     type: type === 'Xe máy' ? 'Xe máy' : 'Ô tô',
     basePrice: Number(basePrice) || 300_000_000,
     keywords: kwList,
   };
   db.vehicleCatalog.unshift(entry);
-  saveDb();
+  await flushDb();
   res.json({ ok: true, entry, state: buildPublicState(req.user) });
 });
 
-app.patch('/api/policy/vehicles/:id', requirePermission('manage_policy'), (req, res) => {
+app.patch('/api/policy/vehicles/:id', requirePermission('manage_policy'), async (req, res) => {
   const db = getDb();
   const item = (db.vehicleCatalog || []).find((v) => v.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'Không tìm thấy dòng xe.' });
   if (req.body?.basePrice !== undefined) item.basePrice = Number(req.body.basePrice) || item.basePrice;
   if (req.body?.label) item.label = String(req.body.label).trim();
-  saveDb();
+  await flushDb();
   res.json({ ok: true, item, state: buildPublicState(req.user) });
 });
 
-app.delete('/api/policy/vehicles/:id', requirePermission('manage_policy'), (req, res) => {
+app.delete('/api/policy/vehicles/:id', requirePermission('manage_policy'), async (req, res) => {
   const db = getDb();
   db.vehicleCatalog = (db.vehicleCatalog || []).filter((v) => v.id !== req.params.id);
-  saveDb();
+  await flushDb();
   res.json({ ok: true, state: buildPublicState(req.user) });
 });
 
-app.post('/api/policy/branches', requirePermission('manage_policy'), (req, res) => {
+app.post('/api/policy/branches', requirePermission('manage_policy'), async (req, res) => {
   const db = getDb();
   const { name = '', province = '', address = '', manager = '', hotline = '' } = req.body || {};
   if (!name.trim() || !province.trim()) {
     return res.status(400).json({ error: 'Cần nhập tên phòng giao dịch và tỉnh/thành.' });
   }
   const branch = {
-    id: `BR-${String((db.branches || []).length + 1).padStart(2, '0')}`,
+    id: nextDocId('branches', 'BR-', 1),
     name: name.trim(),
     province: province.trim(),
     address: address.trim(),
@@ -288,33 +537,52 @@ app.post('/api/policy/branches', requirePermission('manage_policy'), (req, res) 
   if (!db.settings.provinces.includes(branch.province)) {
     db.settings.provinces.push(branch.province);
   }
-  saveDb();
+  await flushDb();
   res.json({ ok: true, branch, state: buildPublicState(req.user) });
 });
 
-app.delete('/api/policy/branches/:id', requirePermission('manage_policy'), (req, res) => {
+app.delete('/api/policy/branches/:id', requirePermission('manage_policy'), async (req, res) => {
   const db = getDb();
   db.branches = (db.branches || []).filter((b) => b.id !== req.params.id);
-  saveDb();
+  await flushDb();
   res.json({ ok: true, state: buildPublicState(req.user) });
 });
 
 // ============================================================
-// AGENT 1: SIGNAL — Quét đêm 50-60 hội nhóm
+// AGENT 1: SIGNAL (chỉ phân tích bài thật từ Feed URL hoặc bài nhập trực tiếp)
 // ============================================================
 app.post('/api/agent1/scan', requireAuth, async (req, res) => {
   try {
     const db = getDb();
     const { customPostText = '', customGroupName = '', customAuthor = '', customProvince = '' } = req.body || {};
 
-    const rawPosts = customPostText.trim()
-      ? [{
-          groupName: customGroupName.trim() || 'Hội Nhóm Ô Tô & Vay Tiêu Dùng (Quét tức thời)',
-          customerName: customAuthor.trim() || '',
-          province: customProvince.trim() || '',
-          postExcerpt: customPostText.trim(),
-        }]
-      : [];
+    let rawPosts = [];
+    if (customPostText.trim()) {
+      rawPosts = [{
+        groupName: customGroupName.trim() || 'Hội Nhóm Ô Tô & Vay Tiêu Dùng',
+        customerName: customAuthor.trim() || '',
+        province: customProvince.trim() || '',
+        postExcerpt: customPostText.trim(),
+      }];
+    } else if ((db.settings.socialFeedUrl || '').trim()) {
+      if (!isSafeHttpsUrl(db.settings.socialFeedUrl)) {
+        return res.status(400).json({ error: 'Social Listening Feed URL phải dùng giao thức HTTPS công khai hợp lệ.' });
+      }
+      const feedRes = await fetch(db.settings.socialFeedUrl.trim(), { headers: { Accept: 'application/json' } });
+      if (!feedRes.ok) {
+        return res.status(502).json({ error: `Không tải được nguồn Feed hội nhóm (HTTP ${feedRes.status}).` });
+      }
+      const data = await feedRes.json();
+      const list = Array.isArray(data) ? data : Array.isArray(data.items) ? data.items : Array.isArray(data.posts) ? data.posts : [];
+      rawPosts = list.slice(0, 20);
+      if (!rawPosts.length) {
+        return res.json({ ok: true, created: [], scannedGroupsCount: db.groups.filter((g) => g.active).length, engineMode: 'live-feed-empty', state: buildPublicState(req.user) });
+      }
+    } else {
+      return res.status(400).json({
+        error: 'Chưa gắn nguồn Social Listening Feed URL (Apify/n8n). Hãy dán trực tiếp bài đăng hội nhóm ở ô phân tích hoặc gắn Feed URL trong mục Cấu hình để quét tự động.',
+      });
+    }
 
     const existingNames = db.signalLeads.map((l) => l.customerName);
     const { leads, scannedGroupsCount, engineMode } = await agent1AnalyzeSignalPosts({
@@ -324,8 +592,9 @@ app.post('/api/agent1/scan', requireAuth, async (req, res) => {
       existingIds: existingNames,
     });
 
+    const baseSeq = Number(nextDocId('signalLeads', 'SIG-', 101).replace('SIG-', '')) || 101;
     const created = leads.map((lead, idx) => ({
-      id: `SIG-${101 + db.signalLeads.length + idx}`,
+      id: `SIG-${String(baseSeq + idx).padStart(3, '0')}`,
       scannedAt: nowVnString(),
       ...lead,
       status: 'Chờ duyệt gửi',
@@ -334,21 +603,18 @@ app.post('/api/agent1/scan', requireAuth, async (req, res) => {
     db.signalLeads.unshift(...created);
     const scanStamp = nowVnString();
     db.groups.forEach((g) => {
-      if (g.active) {
+      if (g.active && !customPostText.trim()) {
         g.lastScanAt = scanStamp;
-        g.postsScannedLastNight = 40 + Math.floor(Math.random() * 75);
       }
     });
-    saveDb();
 
     addWebhookLog({
       channel: 'Agent 1 Signal Scanner',
       direction: 'INBOUND',
       status: '200 OK',
-      summary: rawPosts.length
-        ? `Phân tích bài đăng hội nhóm -> Phát hiện ${created.length} KHM tiềm năng (${engineMode})`
-        : `Quét đêm hoàn tất ${scannedGroupsCount} hội nhóm -> Thêm ${created.length} KHM sáng kèm tin chào sẵn (${engineMode})`,
+      summary: `Phân tích ${rawPosts.length} bài đăng thật -> Phát hiện ${created.length} KHM tiềm năng (${engineMode})`,
     });
+    await flushDb();
 
     res.json({ ok: true, created, scannedGroupsCount, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
@@ -356,22 +622,22 @@ app.post('/api/agent1/scan', requireAuth, async (req, res) => {
   }
 });
 
-app.patch('/api/agent1/groups/:id', requireAuth, (req, res) => {
+app.patch('/api/agent1/groups/:id', requireAuth, async (req, res) => {
   const db = getDb();
   const group = db.groups.find((g) => g.id === req.params.id);
   if (!group) return res.status(404).json({ error: 'Không tìm thấy hội nhóm' });
   if (typeof req.body?.active === 'boolean') group.active = req.body.active;
-  saveDb();
+  await flushDb();
   res.json({ ok: true, group });
 });
 
-app.patch('/api/agent1/leads/:id', requireAuth, (req, res) => {
+app.patch('/api/agent1/leads/:id', requireAuth, async (req, res) => {
   const db = getDb();
   const lead = db.signalLeads.find((l) => l.id === req.params.id);
   if (!lead) return res.status(404).json({ error: 'Không tìm thấy KHM Signal' });
   if (typeof req.body?.status === 'string') lead.status = req.body.status;
   if (typeof req.body?.draftGreeting === 'string') lead.draftGreeting = req.body.draftGreeting;
-  saveDb();
+  await flushDb();
   res.json({ ok: true, lead, state: buildPublicState(req.user) });
 });
 
@@ -388,7 +654,7 @@ app.post('/api/agent1/leads/:id/to-advisor', requireAuth, async (req, res) => {
     });
 
     const approval = {
-      id: `APR-${301 + db.approvals.length}`,
+      id: nextDocId('approvals', 'APR-', 301),
       leadId: lead.id,
       customerName: lead.customerName,
       phone: lead.phone || 'Chờ khách gửi SĐT qua Messenger/Zalo',
@@ -406,7 +672,6 @@ app.post('/api/agent1/leads/:id/to-advisor', requireAuth, async (req, res) => {
 
     db.approvals.unshift(approval);
     lead.status = 'Đã chuyển Tư vấn';
-    saveDb();
 
     addWebhookLog({
       channel: 'Agent 1 -> Agent 3 Pipeline',
@@ -414,6 +679,7 @@ app.post('/api/agent1/leads/:id/to-advisor', requireAuth, async (req, res) => {
       status: '200 OK',
       summary: `${req.user.fullName} chuyển ${lead.id} (${lead.customerName}) sang hàng đợi Cố vấn duyệt ${approval.id}`,
     });
+    await flushDb();
 
     res.json({ ok: true, approval, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
@@ -422,15 +688,17 @@ app.post('/api/agent1/leads/:id/to-advisor', requireAuth, async (req, res) => {
 });
 
 // ============================================================
-// AGENT 2: GIÁM ĐỐC CHỐT ĐƠN AI — Public cho Website Widget 24/7 + Dashboard
+// AGENT 2: GIÁM ĐỐC CHỐT ĐƠN AI (Public cho Website Widget 24/7 + Dashboard)
 // ============================================================
-app.post('/api/agent2/sessions', (req, res) => {
+app.post('/api/agent2/sessions', simpleRateLimit(20), async (req, res) => {
   const db = getDb();
   const { channel = 'Website Widget 24/7', customerName = 'Khách vãng lai mới', initialGreeting = true } = req.body || {};
+  const publicSessionToken = crypto.randomBytes(24).toString('base64url');
   const session = {
-    id: `CHAT-${201 + db.chatSessions.length}`,
-    channel,
-    customerName,
+    id: nextDocId('chatSessions', 'CHAT-', 201),
+    publicSessionToken,
+    channel: String(channel).slice(0, 80),
+    customerName: String(customerName).slice(0, 120),
     phone: '',
     vehicleModel: '',
     requestedAmount: 0,
@@ -450,21 +718,27 @@ app.post('/api/agent2/sessions', (req, res) => {
       : [],
   };
   db.chatSessions.unshift(session);
-  saveDb();
-  res.json({ ok: true, session, state: req.user ? buildPublicState(req.user) : undefined });
+  await flushDb();
+  res.json({ ok: true, session: sanitizeChatSession(session), sessionToken: publicSessionToken, state: req.user ? buildPublicState(req.user) : undefined });
 });
 
-app.post('/api/agent2/sessions/:id/message', async (req, res) => {
+app.post('/api/agent2/sessions/:id/message', simpleRateLimit(30), async (req, res) => {
   try {
     const db = getDb();
     const session = db.chatSessions.find((s) => s.id === req.params.id);
     if (!session) return res.status(404).json({ error: 'Không tìm thấy phiên hội thoại' });
+    if (!req.user) {
+      const providedToken = String(req.headers['x-session-token'] || '');
+      if (session.id.startsWith('WEB-') || !session.publicSessionToken || !safeEqual(providedToken, session.publicSessionToken)) {
+        return res.status(403).json({ error: 'Phiên trò chuyện không hợp lệ hoặc thiếu mã xác thực phiên.' });
+      }
+    }
 
-    const text = String(req.body?.text || '').trim();
+    const text = String(req.body?.text || '').trim().slice(0, 2000);
     if (!text) return res.status(400).json({ error: 'Tin nhắn trống' });
 
     if (req.body?.customerName && session.customerName === 'Khách vãng lai mới') {
-      session.customerName = req.body.customerName;
+      session.customerName = String(req.body.customerName).slice(0, 120);
     }
 
     session.messages.push({ role: 'customer', text, time: timeVnShort() });
@@ -495,18 +769,31 @@ app.post('/api/agent2/sessions/:id/message', async (req, res) => {
         status: 'HANDOFF',
         summary: `Câu khó từ ${session.customerName} (${session.id}) -> Chuyển người thật gọi lại: ${aiRes.escalationReason.slice(0, 75)}`,
       });
+      await sendTelegramGroupMessage({
+        chatId: db.settings.telegramChatId,
+        botToken: db.settings.telegramBotToken,
+        text: `CA KHÓ CẦN GỌI LẠI (${session.id})\nKhách: ${session.customerName} | SĐT: ${session.phone || 'chưa có'}\nXe: ${session.vehicleModel || 'chưa rõ'}\nLý do: ${aiRes.escalationReason}\nKhách nhắn: ${text}`,
+      }).catch(() => {});
     } else if (aiRes.bookingConfirmed) {
       session.status = 'Đã chốt lịch hẹn';
       addWebhookLog({
         channel: session.channel,
         direction: 'INBOUND',
         status: 'BOOKED',
-        summary: `Giám đốc Chốt Đơn AI chốt lịch ${session.appointmentTime} — ${session.customerName} (${session.phone})`,
+        summary: `Chốt lịch ${session.appointmentTime} — ${session.customerName} (${session.phone})`,
       });
+      await sendTelegramGroupMessage({
+        chatId: db.settings.telegramChatId,
+        botToken: db.settings.telegramBotToken,
+        text: `CHỐT LỊCH HẸN MỚI (${session.id})\nKhách: ${session.customerName} | SĐT: ${session.phone}\nXe: ${session.vehicleModel} | Hẹn: ${session.appointmentTime}`,
+      }).catch(() => {});
     }
-    saveDb();
+    await flushDb();
 
-    res.json({ ok: true, session, aiRes, state: req.user ? buildPublicState(req.user) : undefined });
+    const safeSession = req.user
+      ? sanitizeChatSession(session)
+      : { id: session.id, messages: session.messages, status: session.status };
+    res.json({ ok: true, session: safeSession, aiRes, state: req.user ? buildPublicState(req.user) : undefined });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -517,7 +804,7 @@ app.post('/api/agent2/sessions/:id/human-reply', requirePermission('human_takeov
   const session = db.chatSessions.find((s) => s.id === req.params.id);
   if (!session) return res.status(404).json({ error: 'Không tìm thấy phiên hội thoại' });
   const { text = '', newStatus = 'Đã chốt lịch hẹn', appointmentTime = '' } = req.body || {};
-  const advisorName = req.body?.advisorName || req.user.fullName;
+  const advisorName = req.user.role === 'admin' && req.body?.advisorName ? String(req.body.advisorName).trim() : req.user.fullName;
 
   let delivery = null;
   if (text.trim()) {
@@ -539,7 +826,6 @@ app.post('/api/agent2/sessions/:id/human-reply', requirePermission('human_takeov
   if (appointmentTime) session.appointmentTime = appointmentTime;
   session.status = newStatus;
   session.updatedAt = nowVnString();
-  saveDb();
 
   addWebhookLog({
     channel: 'Human Escalation Desk',
@@ -547,14 +833,15 @@ app.post('/api/agent2/sessions/:id/human-reply', requirePermission('human_takeov
     status: delivery?.delivered ? 'LIVE SENT' : 'RESOLVED',
     summary: `${advisorName} đã tiếp nhận & xử lý ca khó ${session.id} (${session.customerName})`,
   });
+  await flushDb();
   res.json({ ok: true, session, delivery, state: buildPublicState(req.user) });
 });
 
-app.post('/api/agent2/sessions/:id/to-dossier', requireAuth, (req, res) => {
+app.post('/api/agent2/sessions/:id/to-dossier', requireAuth, async (req, res) => {
   const db = getDb();
   const session = db.chatSessions.find((s) => s.id === req.params.id);
   if (!session) return res.status(404).json({ error: 'Không tìm thấy phiên hội thoại' });
-  const dossierId = `HS-2026-${String(db.dossiers.length + 1).padStart(3, '0')}`;
+  const dossierId = nextDocId('dossiers', 'HS-2026-', 1);
   const isCar = Number(session.requestedAmount) > 50_000_000 || /vios|accent|mazda|xpander|ranger|fortuner|seltos|innova|city|morning|vf/i.test(session.vehicleModel || '');
   const dossier = {
     id: dossierId,
@@ -575,12 +862,12 @@ app.post('/api/agent2/sessions/:id/to-dossier', requireAuth, (req, res) => {
   };
   db.dossiers.unshift(dossier);
   session.status = 'Đã chuyển Hồ sơ';
-  saveDb();
+  await flushDb();
   res.json({ ok: true, dossier, state: buildPublicState(req.user) });
 });
 
 // ============================================================
-// AGENT 3: AGENT TƯ VẤN (HITL) — Chỉ Cố vấn / Admin mới được bấm DUYỆT!
+// AGENT 3: AGENT TƯ VẤN (HITL)
 // ============================================================
 app.post('/api/agent3/approvals', requireAuth, async (req, res) => {
   try {
@@ -603,7 +890,7 @@ app.post('/api/agent3/approvals', requireAuth, async (req, res) => {
     });
 
     const approval = {
-      id: `APR-${301 + db.approvals.length}`,
+      id: nextDocId('approvals', 'APR-', 301),
       leadId: 'MANUAL',
       customerName,
       phone: phone || 'Gửi Zalo/Messenger',
@@ -619,7 +906,7 @@ app.post('/api/agent3/approvals', requireAuth, async (req, res) => {
       status: 'Chờ cố vấn duyệt',
     };
     db.approvals.unshift(approval);
-    saveDb();
+    await flushDb();
     res.json({ ok: true, approval, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -652,7 +939,7 @@ app.post('/api/agent3/approvals/:id/revise', requirePermission('approve_advisor'
     item.draftMessage = draftMessage;
     item.revisionNote = revisionNote;
     item.status = 'Chờ cố vấn duyệt';
-    saveDb();
+    await flushDb();
     res.json({ ok: true, approval: item, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -665,7 +952,7 @@ app.post('/api/agent3/approvals/:id/approve', requirePermission('approve_advisor
   if (!item) return res.status(404).json({ error: 'Không tìm thấy phiếu duyệt' });
 
   const { draftMessage, proposedAmount, termMonths } = req.body || {};
-  const advisorName = req.body?.advisorName || req.user.fullName;
+  const advisorName = req.user.role === 'admin' && req.body?.advisorName ? String(req.body.advisorName).trim() : req.user.fullName;
 
   if (typeof draftMessage === 'string' && draftMessage.trim()) item.draftMessage = draftMessage.trim();
   if (proposedAmount) {
@@ -690,7 +977,6 @@ app.post('/api/agent3/approvals/:id/approve', requirePermission('approve_advisor
     if (linkedLead) linkedLead.status = 'Đã gửi tin chào';
   }
 
-  // Thử gửi qua Zalo OA / Meta API nếu có recipientId & token thật
   let delivery = { delivered: false, dryRun: true, provider: 'internal-dispatch' };
   if (item.channel.includes('Zalo') && db.settings.zaloOaAccessToken && item.externalUserId) {
     delivery = await sendZaloOaMessage({
@@ -706,39 +992,40 @@ app.post('/api/agent3/approvals/:id/approve', requirePermission('approve_advisor
     });
   }
 
-  saveDb();
   addWebhookLog({
     channel: `Agent 3 HITL -> ${item.channel}`,
     direction: 'OUTBOUND',
     status: delivery.delivered ? 'LIVE SENT' : 'APPROVED & SENT',
     summary: `Cố vấn ${advisorName} đã DUYỆT & GỬI phương án ${item.id} (${formatShortVnd(item.proposedAmount)}) tới ${item.customerName}`,
   });
+  await flushDb();
 
   res.json({ ok: true, approval: item, delivery, state: buildPublicState(req.user) });
 });
 
-app.post('/api/agent3/approvals/:id/reject', requirePermission('approve_advisor'), (req, res) => {
+app.post('/api/agent3/approvals/:id/reject', requirePermission('approve_advisor'), async (req, res) => {
   const db = getDb();
   const item = db.approvals.find((a) => a.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'Không tìm thấy phiếu duyệt' });
   item.status = 'Hủy';
   item.revisionNote = req.body?.reason || `Hủy bởi ${req.user.fullName}`;
-  saveDb();
+  await flushDb();
   res.json({ ok: true, approval: item, state: buildPublicState(req.user) });
 });
 
 // ============================================================
-// AGENT 4: AGENT TIẾP NHẬN NHÓM ZALO + GEMINI VISION OCR ẢNH CAVET
+// AGENT 4: AGENT TIẾP NHẬN NHÓM ZALO + VISION OCR
 // ============================================================
 app.post('/api/agent4/intake', requireAuth, async (req, res) => {
   try {
     const db = getDb();
     const {
       rawMessage = '',
-      advisorName = req.user.fullName,
+      advisorName: rawAdvisorName = '',
       groupName = 'Zalo Tiếp Nhận Hồ Sơ - KV Miền Nam',
     } = req.body || {};
 
+    const advisorName = req.user.role === 'admin' && rawAdvisorName ? String(rawAdvisorName).trim() : req.user.fullName;
     if (!rawMessage.trim()) {
       return res.status(400).json({ error: 'Vui lòng nhập tin nhắn cố vấn gửi vào nhóm Zalo' });
     }
@@ -750,7 +1037,7 @@ app.post('/api/agent4/intake', requireAuth, async (req, res) => {
       settings: db.settings,
     });
 
-    const dossierId = `HS-2026-${String(db.dossiers.length + 1).padStart(3, '0')}`;
+    const dossierId = nextDocId('dossiers', 'HS-2026-', 1);
     const dossier = {
       id: dossierId,
       createdAt: nowVnString(),
@@ -773,7 +1060,7 @@ app.post('/api/agent4/intake', requireAuth, async (req, res) => {
     db.dossiers.unshift(dossier);
 
     db.zaloGroupFeed.push({
-      id: `ZG-${db.zaloGroupFeed.length + 1}`,
+      id: nextDocId('zaloGroupFeed', 'ZG-', 1),
       time: timeVnShort(),
       sender: `${advisorName} (Cố vấn)`,
       role: 'advisor',
@@ -781,10 +1068,10 @@ app.post('/api/agent4/intake', requireAuth, async (req, res) => {
       text: rawMessage.trim(),
     });
 
-    const replyText = `✅ Đã tự động nhập hồ sơ ${dossierId} vào SQLite CRM (không cần ghi sổ gõ lại)!\n• Khách: ${dossier.customerName} — ${dossier.phone} (${dossier.province})\n• Tài sản: ${dossier.vehicleModel} (${dossier.assetType}) | Biển: ${dossier.licensePlate}\n• Cavet: ${dossier.cavetStatus} | Số tiền: ${formatVnd(dossier.loanAmount)}\n• Trạng thái: ${dossier.status}${parsed.missingFields?.length ? `\n⚠️ Nhờ cố vấn bổ sung thêm: ${parsed.missingFields.join(', ')}` : ''}`;
+    const replyText = `Đã tự động nhập hồ sơ ${dossierId} vào CRM!\n• Khách: ${dossier.customerName} — ${dossier.phone} (${dossier.province})\n• Tài sản: ${dossier.vehicleModel} (${dossier.assetType}) | Biển: ${dossier.licensePlate}\n• Cavet: ${dossier.cavetStatus} | Số tiền: ${formatVnd(dossier.loanAmount)}\n• Trạng thái: ${dossier.status}${parsed.missingFields?.length ? `\nCần bổ sung: ${parsed.missingFields.join(', ')}` : ''}`;
 
     db.zaloGroupFeed.push({
-      id: `ZG-${db.zaloGroupFeed.length + 1}`,
+      id: nextDocId('zaloGroupFeed', 'ZG-', 1),
       time: timeVnShort(),
       sender: 'Agent Tiếp Nhận AI',
       role: 'agent',
@@ -800,7 +1087,7 @@ app.post('/api/agent4/intake', requireAuth, async (req, res) => {
         settings: db.settings,
       });
       db.careTasks.unshift({
-        id: `CS-${501 + db.careTasks.length}`,
+        id: nextDocId('careTasks', 'CS-', 501),
         dossierId: dossier.id,
         customerName: dossier.customerName,
         phone: dossier.phone,
@@ -813,13 +1100,13 @@ app.post('/api/agent4/intake', requireAuth, async (req, res) => {
       });
     }
 
-    saveDb();
     addWebhookLog({
       channel: 'Agent 4 Zalo Group Intake',
       direction: 'INBOUND',
       status: 'AUTO-PARSED',
       summary: `Tự nhập ${dossierId}: ${dossier.customerName} | ${dossier.vehicleModel} | ${formatShortVnd(dossier.loanAmount)} (${engineMode})`,
     });
+    await flushDb();
 
     res.json({ ok: true, dossier, parsed, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
@@ -827,8 +1114,7 @@ app.post('/api/agent4/intake', requireAuth, async (req, res) => {
   }
 });
 
-// NEW: Agent 4 Gemini Vision OCR — Tải ảnh chụp Cavet xe máy/ô tô & tự tạo hồ sơ CRM (cả số khung, số máy!)
-app.post('/api/agent4/intake-ocr', requireAuth, async (req, res) => {
+app.post('/api/agent4/intake-ocr', largeJsonParser, requireAuth, async (req, res) => {
   try {
     const db = getDb();
     const {
@@ -836,10 +1122,11 @@ app.post('/api/agent4/intake-ocr', requireAuth, async (req, res) => {
       mimeType = 'image/jpeg',
       fileName = 'cavet-xe.jpg',
       advisorNote = '',
-      advisorName = req.user.fullName,
+      advisorName: rawAdvisorName = '',
       groupName = 'Zalo / Telegram OCR Ảnh Cavet',
     } = req.body || {};
 
+    const advisorName = req.user.role === 'admin' && rawAdvisorName ? String(rawAdvisorName).trim() : req.user.fullName;
     if (!imageBase64 && !advisorNote.trim()) {
       return res.status(400).json({ error: 'Vui lòng tải ảnh chụp Cavet/CCCD hoặc ghi chú kèm theo.' });
     }
@@ -855,7 +1142,7 @@ app.post('/api/agent4/intake-ocr', requireAuth, async (req, res) => {
       catalog: db.vehicleCatalog,
     });
 
-    const dossierId = `HS-2026-${String(db.dossiers.length + 1).padStart(3, '0')}`;
+    const dossierId = nextDocId('dossiers', 'HS-2026-', 1);
     const dossier = {
       id: dossierId,
       createdAt: nowVnString(),
@@ -879,18 +1166,18 @@ app.post('/api/agent4/intake-ocr', requireAuth, async (req, res) => {
     db.dossiers.unshift(dossier);
 
     db.zaloGroupFeed.push({
-      id: `ZG-${db.zaloGroupFeed.length + 1}`,
+      id: nextDocId('zaloGroupFeed', 'ZG-', 1),
       time: timeVnShort(),
       sender: `${advisorName} (Ảnh Cavet)`,
       role: 'advisor',
       groupName,
-      text: `📷 Đã gửi ảnh "${fileName}"${advisorNote ? `\nGhi chú: ${advisorNote}` : ''}`,
+      text: `Đã gửi ảnh "${fileName}"${advisorNote ? `\nGhi chú: ${advisorNote}` : ''}`,
     });
 
-    const replyText = `✅ Vision OCR hoàn tất -> Tự động nhập hồ sơ ${dossierId} (${engineMode})!\n• Chủ xe: ${dossier.customerName} — ${dossier.phone} (${dossier.province})\n• Xe: ${dossier.vehicleModel} (${dossier.color || 'Chuẩn'}) | Biển số: ${dossier.licensePlate}\n• Số khung: ${dossier.chassisNumber || '—'} | Số máy: ${dossier.engineNumber || '—'}\n• Đề xuất vay: ${formatVnd(dossier.loanAmount)} | Trạng thái: ${dossier.status}${parsed.missingFields?.length ? `\n⚠️ Cần bổ sung: ${parsed.missingFields.join(', ')}` : ''}`;
+    const replyText = `Vision OCR hoàn tất -> Tự động nhập hồ sơ ${dossierId} (${engineMode})!\n• Chủ xe: ${dossier.customerName} — ${dossier.phone} (${dossier.province})\n• Xe: ${dossier.vehicleModel} (${dossier.color || 'Chuẩn'}) | Biển số: ${dossier.licensePlate}\n• Số khung: ${dossier.chassisNumber || '—'} | Số máy: ${dossier.engineNumber || '—'}\n• Đề xuất vay: ${formatVnd(dossier.loanAmount)} | Trạng thái: ${dossier.status}${parsed.missingFields?.length ? `\nCần bổ sung: ${parsed.missingFields.join(', ')}` : ''}`;
 
     db.zaloGroupFeed.push({
-      id: `ZG-${db.zaloGroupFeed.length + 1}`,
+      id: nextDocId('zaloGroupFeed', 'ZG-', 1),
       time: timeVnShort(),
       sender: 'Agent Tiếp Nhận Vision OCR',
       role: 'agent',
@@ -899,13 +1186,13 @@ app.post('/api/agent4/intake-ocr', requireAuth, async (req, res) => {
       dossierId,
     });
 
-    saveDb();
     addWebhookLog({
-      channel: 'Agent 4 Gemini Vision OCR',
+      channel: 'Agent 4 Vision OCR',
       direction: 'INBOUND',
       status: 'OCR PARSED',
       summary: `Đọc ảnh "${fileName}" -> Tạo ${dossierId} (${dossier.licensePlate} · SK: ${dossier.chassisNumber || 'N/A'}) [${engineMode}]`,
     });
+    await flushDb();
 
     res.json({ ok: true, dossier, parsed, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
@@ -913,7 +1200,6 @@ app.post('/api/agent4/intake-ocr', requireAuth, async (req, res) => {
   }
 });
 
-// Cập nhật trạng thái hồ sơ CRM (chỉ Advisor/Admin) -> Tự động kích hoạt Agent 5 nếu Đã giải ngân
 app.patch('/api/crm/dossiers/:id', requirePermission('update_crm'), async (req, res) => {
   try {
     const db = getDb();
@@ -935,7 +1221,7 @@ app.patch('/api/crm/dossiers/:id', requirePermission('update_crm'), async (req, 
           settings: db.settings,
         });
         autoCareCreated = {
-          id: `CS-${501 + db.careTasks.length}`,
+          id: nextDocId('careTasks', 'CS-', 501),
           dossierId: dossier.id,
           customerName: dossier.customerName,
           phone: dossier.phone,
@@ -956,7 +1242,7 @@ app.patch('/api/crm/dossiers/:id', requirePermission('update_crm'), async (req, 
       }
     }
 
-    saveDb();
+    await flushDb();
     res.json({ ok: true, dossier, autoCareCreated, state: buildPublicState(req.user) });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -971,7 +1257,7 @@ app.post('/api/agent5/generate', requireAuth, async (req, res) => {
     const db = getDb();
     const { dossierId, milestone = 'D+1 Hỏi thăm sau giải ngân', customGoal = '' } = req.body || {};
     const dossier = db.dossiers.find((d) => d.id === dossierId) || db.dossiers[0];
-    if (!dossier) return res.status(404).json({ error: 'Không có hồ sơ để tạo chăm sóc' });
+    if (!dossier) return res.status(404).json({ error: 'Chưa có hồ sơ CRM nào để tạo lịch chăm sóc' });
 
     const { message, engineMode } = await agent5GenerateCareMessage({
       dossier,
@@ -981,7 +1267,7 @@ app.post('/api/agent5/generate', requireAuth, async (req, res) => {
     });
 
     const task = {
-      id: `CS-${501 + db.careTasks.length}`,
+      id: nextDocId('careTasks', 'CS-', 501),
       dossierId: dossier.id,
       customerName: dossier.customerName,
       phone: dossier.phone,
@@ -993,7 +1279,7 @@ app.post('/api/agent5/generate', requireAuth, async (req, res) => {
       status: 'Chờ gửi hôm nay',
     };
     db.careTasks.unshift(task);
-    saveDb();
+    await flushDb();
     res.json({ ok: true, task, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1025,18 +1311,18 @@ app.post('/api/agent5/tasks/:id/send', requireAuth, async (req, res) => {
     accessToken: db.settings.zaloOaAccessToken,
   });
 
-  task.status = 'Đã gửi Zalo';
-  saveDb();
+  task.status = delivery.delivered ? 'Đã gửi Zalo' : 'Đã ghi nhận gửi';
   addWebhookLog({
     channel: 'Agent 5 Zalo ZNS/OA Care',
     direction: 'OUTBOUND',
-    status: delivery.delivered ? 'LIVE ZNS SENT' : 'SENT ZALO',
-    summary: `Đã nhắn Zalo (${task.milestone}) tới ${task.customerName} — ${task.phone}${delivery.delivered ? ' (Zalo ZNS Live)' : ''}`,
+    status: delivery.delivered ? 'LIVE ZNS SENT' : 'PENDING TOKEN',
+    summary: `Chăm sóc Zalo (${task.milestone}) tới ${task.customerName} — ${task.phone}${delivery.delivered ? ' (Zalo ZNS Live)' : ' (' + (delivery.reason || delivery.error) + ')'}`,
   });
+  await flushDb();
   res.json({ ok: true, task, delivery, state: buildPublicState(req.user) });
 });
 
-app.post('/api/agent5/tasks/:id/reply', requireAuth, (req, res) => {
+app.post('/api/agent5/tasks/:id/reply', requireAuth, async (req, res) => {
   const db = getDb();
   const task = db.careTasks.find((c) => c.id === req.params.id);
   if (!task) return res.status(404).json({ error: 'Không tìm thấy lịch chăm sóc' });
@@ -1045,7 +1331,7 @@ app.post('/api/agent5/tasks/:id/reply', requireAuth, (req, res) => {
   if (/giới thiệu|bạn|em trai|người quen|vay thêm|nâng hạn mức/i.test(replyText)) {
     task.status = 'Khách có nhu cầu mới';
   }
-  saveDb();
+  await flushDb();
   res.json({ ok: true, task, state: buildPublicState(req.user) });
 });
 
@@ -1073,7 +1359,7 @@ app.post('/api/agent6/partners', requireAuth, async (req, res) => {
     });
 
     const partner = {
-      id: `COM-${601 + db.communityPartners.length}`,
+      id: nextDocId('communityPartners', 'COM-', 601),
       name: name.trim(),
       role: role.trim(),
       province,
@@ -1086,20 +1372,20 @@ app.post('/api/agent6/partners', requireAuth, async (req, res) => {
       status: 'Chờ duyệt kết bạn',
     };
     db.communityPartners.unshift(partner);
-    saveDb();
     addWebhookLog({
       channel: 'Agent 6 Community Builder',
       direction: 'OUTBOUND',
       status: 'DRAFTED',
-      summary: `Tạo hồ sơ kết nối ${partner.name} (${partner.role} - ${partner.province}) kèm kịch bản mời nhóm`,
+      summary: `Tạo hồ sơ kết nối ${partner.name} (${partner.role} - ${partner.province})`,
     });
+    await flushDb();
     res.json({ ok: true, partner, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.post('/api/agent6/partners/:id/action', requireAuth, (req, res) => {
+app.post('/api/agent6/partners/:id/action', requireAuth, async (req, res) => {
   const db = getDb();
   const partner = db.communityPartners.find((p) => p.id === req.params.id);
   if (!partner) return res.status(404).json({ error: 'Không tìm thấy đối tác cộng đồng' });
@@ -1127,7 +1413,7 @@ app.post('/api/agent6/partners/:id/action', requireAuth, (req, res) => {
       catalog: db.vehicleCatalog,
     });
     db.approvals.unshift({
-      id: `APR-${301 + db.approvals.length}`,
+      id: nextDocId('approvals', 'APR-', 301),
       leadId: partner.id,
       customerName: refName,
       phone: req.body?.referralPhone || 'Qua giới thiệu đối tác ' + partner.name,
@@ -1136,7 +1422,7 @@ app.post('/api/agent6/partners/:id/action', requireAuth, (req, res) => {
       proposedAmount: offer.recommendedAmount,
       termMonths: 12,
       estimatedMonthly: offer.estimatedMonthly,
-      draftMessage: `Chào anh/chị, em bên ${db.settings.brandName} được anh/chị ${partner.name} (${partner.province}) giới thiệu hỗ trợ gói vay cavet ${offer.vehicleLabel} khoảng ${formatShortVnd(offer.recommendedAmount)} (chỉ giữ cavet, không giữ xe, ưu tiên xử lý nhanh cho khách cộng đồng). Anh/chị tiện lúc nào em hỗ trợ ngay nhé!`,
+      draftMessage: `Chào anh/chị, em bên ${db.settings.brandName} được anh/chị ${partner.name} (${partner.province}) giới thiệu hỗ trợ gói vay cavet ${offer.vehicleLabel} khoảng ${formatShortVnd(offer.recommendedAmount)} (chỉ giữ cavet, không giữ xe). Anh/chị tiện lúc nào em hỗ trợ ngay nhé!`,
       advisorName: '',
       approvedAt: '',
       revisionNote: '',
@@ -1147,10 +1433,10 @@ app.post('/api/agent6/partners/:id/action', requireAuth, (req, res) => {
       channel: 'Agent 6 -> Agent 3 Referral',
       direction: 'INBOUND',
       status: 'NEW KHM',
-      summary: `Đối tác ${partner.name} giới thiệu KHM mới (${refName}) -> Đã đẩy sang Agent 3 duyệt phương án`,
+      summary: `Đối tác ${partner.name} giới thiệu KHM mới (${refName}) -> Đã đẩy sang Agent 3 duyệt`,
     });
   }
-  saveDb();
+  await flushDb();
   res.json({ ok: true, partner, state: buildPublicState(req.user) });
 });
 
@@ -1167,7 +1453,7 @@ app.post('/api/agent6/intel/analyze', requireAuth, async (req, res) => {
     });
 
     const item = {
-      id: `INT-${604 + db.competitorIntel.length}`,
+      id: nextDocId('competitorIntel', 'INT-', 604),
       competitor: competitor.trim() || result.competitor,
       segment: result.segment || 'Đối thủ cho vay cavet',
       province: province.trim() || result.province,
@@ -1179,7 +1465,6 @@ app.post('/api/agent6/intel/analyze', requireAuth, async (req, res) => {
       reportedAt: nowVnString(),
     };
     db.competitorIntel.unshift(item);
-    saveDb();
 
     addWebhookLog({
       channel: 'Agent 6 Competitor Intel',
@@ -1187,33 +1472,25 @@ app.post('/api/agent6/intel/analyze', requireAuth, async (req, res) => {
       status: 'ANALYZED',
       summary: `Tin đối thủ mới: ${item.competitor} (${item.province}) -> AI đề xuất phương án phản ứng (${engineMode})`,
     });
+    await flushDb();
     res.json({ ok: true, item, engineMode, state: buildPublicState(req.user) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.patch('/api/agent6/intel/:id', requireAuth, (req, res) => {
+app.patch('/api/agent6/intel/:id', requireAuth, async (req, res) => {
   const db = getDb();
   const item = db.competitorIntel.find((i) => i.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'Không tìm thấy tin tình báo' });
   if (typeof req.body?.status === 'string') item.status = req.body.status;
-  saveDb();
+  await flushDb();
   res.json({ ok: true, item, state: buildPublicState(req.user) });
 });
 
 // ============================================================
-// N8N AUTOMATION ENDPOINTS (bảo vệ bằng header x-n8n-key)
+// N8N AUTOMATION ENDPOINTS
 // ============================================================
-function requireN8nKey(req, res, next) {
-  const db = getDb();
-  const key = req.headers['x-n8n-key'] || req.query.key || '';
-  if (req.user || (key && key === db.settings.n8nApiKey)) {
-    return next();
-  }
-  return res.status(403).json({ error: 'Thiếu hoặc sai x-n8n-key' });
-}
-
 app.get('/api/n8n/groups', requireN8nKey, (_req, res) => {
   const db = getDb();
   const activeGroups = db.groups.filter((g) => g.active);
@@ -1226,24 +1503,80 @@ app.get('/api/n8n/care-due', requireN8nKey, (_req, res) => {
   res.json({ ok: true, count: due.length, tasks: due });
 });
 
-app.post('/api/n8n/care-done/:id', requireN8nKey, (req, res) => {
+app.post('/api/n8n/care-done/:id', requireN8nKey, async (req, res) => {
   const db = getDb();
   const task = db.careTasks.find((c) => c.id === req.params.id);
   if (!task) return res.status(404).json({ error: 'Không tìm thấy lịch chăm sóc' });
   task.status = 'Đã gửi Zalo';
-  saveDb();
   addWebhookLog({
     channel: 'n8n Zalo ZNS Scheduler',
     direction: 'OUTBOUND',
     status: '200 OK',
     summary: `n8n hoàn tất gửi lịch chăm sóc ${task.id} (${task.customerName})`,
   });
+  await flushDb();
   res.json({ ok: true, task });
 });
 
 // ============================================================
-// GOOGLE SHEETS SYNC, SETTINGS & WEBHOOKS
+// INTEGRATIONS TEST & TELEGRAM WEBHOOK ONE-CLICK SETUP
 // ============================================================
+app.post('/api/integrations/telegram/test', requirePermission('manage_settings'), async (_req, res) => {
+  const db = getDb();
+  if (!db.settings.telegramBotToken || !db.settings.telegramChatId) {
+    return res.status(400).json({ error: 'Vui lòng lưu Telegram Bot Token và Telegram Chat ID trước.' });
+  }
+  const result = await sendTelegramGroupMessage({
+    chatId: db.settings.telegramChatId,
+    botToken: db.settings.telegramBotToken,
+    text: `Kiểm tra kết nối thành công từ ${db.settings.brandName} (${nowVnString()}). Chuông báo nổ đơn đã sẵn sàng!`,
+  });
+  if (!result.delivered) {
+    return res.status(502).json({ error: result.error || 'Không gửi được tin Telegram.' });
+  }
+  res.json({ ok: true, result });
+});
+
+app.post('/api/integrations/telegram/set-webhook', requirePermission('manage_settings'), async (req, res) => {
+  try {
+    const db = getDb();
+    if (!db.settings.telegramBotToken) {
+      return res.status(400).json({ error: 'Vui lòng lưu Telegram Bot Token trước.' });
+    }
+    const baseUrl = String(req.body?.baseUrl || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+    if (!isSafeHttpsUrl(baseUrl)) {
+      return res.status(400).json({ error: 'Webhook baseUrl phải là HTTPS công khai hợp lệ.' });
+    }
+    const webhookUrl = `${baseUrl}/api/webhooks/telegram-group`;
+    const result = await setTelegramWebhook({
+      botToken: db.settings.telegramBotToken,
+      webhookUrl,
+      secretToken: db.settings.telegramWebhookSecret,
+    });
+    addWebhookLog({
+      channel: 'Telegram Bot Setup',
+      direction: 'OUTBOUND',
+      status: 'WEBHOOK SET',
+      summary: `Đã đăng ký webhook Telegram -> ${webhookUrl}`,
+    });
+    await flushDb();
+    res.json({ ok: true, webhookUrl, result });
+  } catch (err) {
+    res.status(502).json({ error: err.message });
+  }
+});
+
+// ============================================================
+// GOOGLE SHEETS SYNC, SETTINGS & CLEAN RESET
+// ============================================================
+app.get('/api/integrations/sheets/code-gs', requirePermission('manage_settings'), (_req, res) => {
+  const codePath = path.resolve(__dirname, '../google-apps-script/Code.gs');
+  if (!fs.existsSync(codePath)) {
+    return res.status(404).json({ error: 'Không tìm thấy file Code.gs' });
+  }
+  res.json({ ok: true, code: fs.readFileSync(codePath, 'utf8') });
+});
+
 app.post('/api/sheets/sync', requirePermission('sync_sheets'), async (req, res) => {
   try {
     const result = await syncAllToGoogleSheets();
@@ -1253,44 +1586,56 @@ app.post('/api/sheets/sync', requirePermission('sync_sheets'), async (req, res) 
   }
 });
 
-app.patch('/api/settings', requirePermission('manage_settings'), (req, res) => {
+app.patch('/api/settings', requirePermission('manage_settings'), async (req, res) => {
   const db = getDb();
   const allowed = [
-    'brandName', 'hotline', 'workingHours', 'motoMin', 'motoMax', 'carMin', 'carMax',
+    'brandName', 'hotline', 'zaloPhone', 'workingHours', 'motoMin', 'motoMax', 'carMin', 'carMax',
     'maxLtvPercent', 'monthlyRatePercent', 'monthlyFeePercent', 'geminiModel',
-    'geminiFastModel', 'googleSheetId', 'autoSyncSheets', 'fbVerifyToken',
-    'zaloGroupSecret', 'nightlyScanWindow', 'n8nApiKey', 'telegramWebhookSecret',
-    'zaloZnsTemplateD1', 'zaloZnsTemplateT3',
+    'geminiFastModel', 'googleSheetId', 'sheetsScriptUrl', 'telegramChatId',
+    'autoSyncSheets', 'fbVerifyToken', 'nightlyScanWindow',
   ];
   for (const key of allowed) {
     if (req.body?.[key] !== undefined) {
+      if (key === 'sheetsScriptUrl' && String(req.body[key]).trim() && !isSafeHttpsUrl(req.body[key])) {
+        return res.status(400).json({ error: 'Google Sheets Apps Script URL phải là HTTPS công khai hợp lệ.' });
+      }
       db.settings[key] = req.body[key];
     }
   }
-  const secretFields = ['geminiApiKey', 'fbPageAccessToken', 'zaloOaAccessToken', 'telegramBotToken', 'googleServiceAccountJson'];
+  const secretFields = [
+    'geminiApiKey', 'fbPageAccessToken', 'zaloOaAccessToken', 'zaloGroupSecret',
+    'telegramBotToken', 'telegramWebhookSecret', 'n8nApiKey', 'googleServiceAccountJson',
+    'socialFeedUrl', 'zaloZnsTemplateD1', 'zaloZnsTemplateT3',
+  ];
   for (const key of secretFields) {
     if (typeof req.body?.[key] === 'string' && !req.body[key].includes('••••') && req.body[key] !== 'Đã cấu hình Service Account JSON') {
-      db.settings[key] = req.body[key].trim();
+      const trimmed = req.body[key].trim();
+      if (key === 'socialFeedUrl' && trimmed && !isSafeHttpsUrl(trimmed)) {
+        return res.status(400).json({ error: 'Social Listening Feed URL phải dùng HTTPS công khai hợp lệ.' });
+      }
+      db.settings[key] = trimmed;
     }
   }
-  saveDb();
   addWebhookLog({
     channel: 'System Settings',
     direction: 'INTERNAL',
     status: 'UPDATED',
-    summary: `${req.user.fullName} cập nhật cấu hình vận hành (${db.settings.brandName}, Model: ${db.settings.geminiModel})`,
+    summary: `${req.user.fullName} cập nhật cấu hình vận hành (${db.settings.brandName})`,
   });
+  await flushDb();
   res.json({ ok: true, state: buildPublicState(req.user) });
 });
 
-app.post('/api/reset', requirePermission('manage_settings'), (req, res) => {
-  resetDb();
+app.post('/api/reset', requirePermission('manage_settings'), async (req, res) => {
+  await resetDb();
   res.json({ ok: true, state: buildPublicState(req.user) });
 });
 
-// Mount External Webhooks (Facebook Fanpage, Zalo OA, Zalo Group, Telegram Group OCR, Signal Feed)
-app.use('/api/webhooks', createWebhookRouter());
+// Mount External Webhooks
+app.use('/api/webhooks', largeJsonParser, createWebhookRouter({ requireN8nKey }));
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`CavetAI Ops Production Server đang chạy tại http://localhost:${PORT} (${getDbStats().engine})`);
+// Khởi tạo Firestore trước khi mở cổng HTTP
+await initDb();
+app.listen(PORT, HOST, () => {
+  console.log(`CavetAI Ops Live Server đang chạy tại http://localhost:${PORT}`);
 });

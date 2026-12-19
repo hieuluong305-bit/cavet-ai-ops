@@ -10,7 +10,7 @@ export function renderCrmView(state, ctx) {
     <div class="alert-banner alert-brand">
       <div>
         <strong>Sổ Cái CRM Hồ Sơ Cavet Hợp Nhất — Tự Động Đồng Bộ Google Sheets 6 Tab</strong>
-        <div style="font-size:12.5px;margin-top:2px">Tổng danh mục: <strong>${dossiers.length} hồ sơ (${fmtShort(totalLoan)})</strong> · Đã giải ngân: <strong>${disbursed.length} hồ sơ</strong> · Mẹo vận hành: Khi chuyển trạng thái hồ sơ sang <strong>"Đã giải ngân"</strong>, hệ thống tự động tạo lịch nhắn Zalo hỏi thăm D+1 bên Agent 5!</div>
+        <div style="font-size:12.5px;margin-top:2px">Tổng danh mục: <strong>${dossiers.length} hồ sơ (${fmtShort(totalLoan)})</strong> · Đã giải ngân: <strong>${disbursed.length} hồ sơ</strong> · Khi chuyển sang <strong>"Đã giải ngân"</strong>, hệ thống tự động tạo lịch nhắn Zalo hỏi thăm D+1 bên Agent 5!</div>
       </div>
       <div class="toolbar">
         <a href="${sheetUrl}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Mở Google Sheet ↗</a>
@@ -48,7 +48,13 @@ export function renderCrmView(state, ctx) {
             </tr>
           </thead>
           <tbody>
-            ${dossiers.map((d) => `
+            ${dossiers.length === 0 ? `
+              <tr>
+                <td colspan="7" style="text-align:center;padding:34px;color:var(--ink-muted)">
+                  Chưa có hồ sơ thật nào. Gửi link <strong>/dinh-gia.html</strong> cho khách, nhắn vào nhóm Telegram/Zalo hoặc dùng mục Agent 04 để tạo hồ sơ đầu tiên!
+                </td>
+              </tr>
+            ` : dossiers.map((d) => `
               <tr data-search="${esc((d.id + ' ' + d.customerName + ' ' + d.phone + ' ' + d.licensePlate + ' ' + d.province + ' ' + d.vehicleModel).toLowerCase())}" data-asset="${esc(d.assetType)}">
                 <td class="mono">
                   <strong>${esc(d.id)}</strong>
@@ -95,6 +101,7 @@ export function renderCrmView(state, ctx) {
         const q = (root.querySelector('#crmSearch')?.value || '').trim().toLowerCase();
         const asset = root.querySelector('#crmAssetFilter')?.value || 'ALL';
         root.querySelectorAll('#crmTable tbody tr').forEach((tr) => {
+          if (!tr.dataset.search) return;
           const matchQ = !q || tr.dataset.search.includes(q);
           const matchA = asset === 'ALL' || tr.dataset.asset === asset;
           tr.style.display = matchQ && matchA ? '' : 'none';

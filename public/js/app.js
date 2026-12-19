@@ -1,4 +1,12 @@
-import { api, showToast } from './utils.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {
+  GoogleAuthProvider,
+  getAuth,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { api, setAuthTokenGetter, showToast } from './utils.js';
 import { renderOverview } from './views/overview.js';
 import { renderSignalAgent } from './views/signalAgent.js';
 import { renderCloserAgent } from './views/closerAgent.js';
@@ -16,13 +24,13 @@ const VIEW_META = {
     render: renderOverview,
   },
   signal: {
-    title: 'Agent 01 · Signal (Quét Đêm 50–60 Hội Nhóm)',
-    subtitle: 'Đọc hội nhóm ô tô & vay tiêu dùng mỗi đêm — sáng ra sẵn danh sách KHM kèm tin chào soạn sẵn',
+    title: 'Agent 01 · Signal (Quét Hội Nhóm Thật)',
+    subtitle: 'Phân tích bài đăng hội nhóm ô tô, xe máy & vay tiêu dùng từ Feed thật hoặc dán bài trực tiếp',
     render: renderSignalAgent,
   },
   closer: {
     title: 'Agent 02 · Giám Đốc Chốt Đơn AI (24/7)',
-    subtitle: 'Trực Fanpage & Website 24/7 như cố vấn dịch vụ: xin SĐT, hẹn ngày đưa xe, câu khó chuyển người thật gọi lại',
+    subtitle: 'Trực Fanpage, Website & Trang Định Giá 15s: xin SĐT, hẹn ngày đưa xe, câu khó chuyển người thật gọi lại',
     render: renderCloserAgent,
   },
   advisor: {
@@ -32,7 +40,7 @@ const VIEW_META = {
   },
   intake: {
     title: 'Agent 04 · Tiếp Nhận Nhóm Zalo & Vision OCR Ảnh Cavet',
-    subtitle: 'Gửi ghi chú Zalo/Telegram hoặc tải ảnh chụp Cavet — AI tự đọc biển số, số khung, số máy nhập thẳng SQLite CRM',
+    subtitle: 'Gửi ghi chú Zalo/Telegram hoặc tải ảnh chụp Cavet — AI tự đọc biển số, số khung, số máy nhập thẳng CRM',
     render: renderIntakeAgent,
   },
   care: {
@@ -46,18 +54,19 @@ const VIEW_META = {
     render: renderCommunityAgent,
   },
   crm: {
-    title: 'CRM Hồ Sơ Cavet Xe Máy & Ô Tô (SQLite WAL)',
+    title: 'CRM Hồ Sơ Cavet Xe Máy & Ô Tô',
     subtitle: 'Quản lý tập trung trạng thái hồ sơ, tự kích hoạt chăm sóc sau giải ngân và đồng bộ Google Sheets',
     render: renderCrmView,
   },
   settings: {
-    title: 'Cấu Hình AI, Bảng Định Giá Xe, Chi Nhánh, Webhook & Phân Quyền RBAC',
-    subtitle: 'Quản trị toàn diện cho triển khai thực tế: Gemini Live, Meta/Zalo/Telegram API, Google Service Account & n8n',
+    title: 'Cấu Hình AI, Kênh Gửi Tin, Bảng Định Giá & Nhân Sự',
+    subtitle: 'Quản trị API Key thật, Webhook Facebook/Zalo/Telegram, cầu nối Google Sheets và phân quyền Google email',
     render: renderSettingsView,
     permission: 'manage_settings',
   },
 };
 
+let firebaseAuth = null;
 let appState = null;
 let currentView = 'overview';
 
@@ -71,7 +80,7 @@ const ctx = {
     const meta = VIEW_META[viewId];
     if (!meta) return;
     if (meta.permission && !hasPerm(meta.permission)) {
-      showToast('Tài khoản hiện tại không có quyền mở màn hình Quản trị hệ thống.', 'error');
+      showToast('Tài khoản hiện tại không có quyền mở màn hình Cấu hình hệ thống.', 'error');
       return;
     }
     currentView = viewId;
@@ -95,11 +104,7 @@ const ctx = {
       const state = await api('/api/state');
       ctx.setState(state);
     } catch (err) {
-      if (String(err.message).includes('401') || String(err.message).includes('đăng nhập')) {
-        showLoginScreen();
-      } else {
-        showToast('Không tải được trạng thái mới: ' + err.message, 'error');
-      }
+      showLoginScreen(err.message);
     }
   },
   async syncSheets() {
@@ -114,7 +119,7 @@ const ctx = {
     }
     try {
       const res = await api('/api/sheets/sync', { method: 'POST' });
-      showToast(`Đã đồng bộ 6 tab lên Google Sheets (${res.syncDriver} · ${res.syncedAt})!`);
+      showToast(`Đã đồng bộ 6 tab lên Google Sheets (${res.syncedAt})!`);
       if (res.state) ctx.setState(res.state);
     } catch (err) {
       showToast('Lỗi đồng bộ Google Sheets: ' + err.message, 'error');
@@ -127,9 +132,18 @@ const ctx = {
   },
 };
 
-function showLoginScreen() {
+function showLoginScreen(errorMessage = '') {
   document.getElementById('loginScreen').hidden = false;
   document.getElementById('appShell').hidden = true;
+  const errEl = document.getElementById('loginError');
+  if (errEl) {
+    if (errorMessage) {
+      errEl.textContent = errorMessage;
+      errEl.hidden = false;
+    } else {
+      errEl.hidden = true;
+    }
+  }
 }
 
 function showAuthenticatedShell() {
@@ -152,10 +166,9 @@ function updateShellMeta() {
 
   if (currentUser) {
     document.getElementById('currentUserName').textContent = currentUser.fullName;
-    document.getElementById('currentUserRole').textContent = `${currentUser.roleLabel} · ${currentUser.username}`;
+    document.getElementById('currentUserRole').textContent = `${currentUser.roleLabel} · ${currentUser.email}`;
   }
 
-  // Ẩn/hiện theo quyền RBAC
   const settingsNav = document.getElementById('nav-settings');
   if (settingsNav) settingsNav.style.display = hasPerm('manage_settings') ? '' : 'none';
   const syncBtn = document.getElementById('btnSyncSheets');
@@ -166,12 +179,12 @@ function updateShellMeta() {
   const meta = document.getElementById('aiModeMeta');
   if (settings.hasGeminiKey) {
     dot.classList.remove('sim');
-    title.textContent = `Gemini Live (${settings.geminiModel})`;
-    meta.textContent = `${dbStats?.engine || 'SQLite WAL'} · ${dbStats?.sizeKb || 0} KB`;
+    title.textContent = `AI Live (${settings.geminiModel})`;
+    meta.textContent = `${dbStats?.recordsCount || 0} bản ghi · Đã kết nối`;
   } else {
     dot.classList.add('sim');
-    title.textContent = 'Smart Engine + SQLite WAL';
-    meta.textContent = `DB ${dbStats?.sizeKb || 0} KB · Gắn Gemini Key ở Cấu hình`;
+    title.textContent = 'Chưa gắn Gemini API Key';
+    meta.textContent = `${dbStats?.recordsCount || 0} bản ghi · Vào Cấu hình để bật AI`;
   }
 
   const sheetBtn = document.getElementById('btnOpenGoogleSheet');
@@ -197,52 +210,70 @@ function renderCurrentView() {
   }
 }
 
-function bindAuthUI() {
-  document.querySelectorAll('[data-demo-user]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.getElementById('loginUser').value = btn.dataset.demoUser;
-      document.getElementById('loginPass').value = btn.dataset.demoPass;
-      document.getElementById('formLogin').requestSubmit();
-    });
-  });
+function setupPopupFallback() {
+  const box = document.getElementById('popupFallbackBox');
+  const link = document.getElementById('standaloneSignInLink');
+  if (!box || !link) return;
+  link.href = window.location.href;
+  try {
+    if (window.self !== window.top) box.hidden = false;
+  } catch {
+    box.hidden = false;
+  }
+}
 
-  document.getElementById('formLogin')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errEl = document.getElementById('loginError');
-    const submitBtn = document.getElementById('btnLoginSubmit');
-    errEl.hidden = true;
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Đang xác thực...';
+function bindAuthUI() {
+  setupPopupFallback();
+
+  document.getElementById('btnGoogleSignIn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btnGoogleSignIn');
+    if (!firebaseAuth) return;
+    btn.disabled = true;
+    showLoginScreen('');
     try {
-      const res = await api('/api/auth/login', {
-        method: 'POST',
-        body: {
-          username: document.getElementById('loginUser').value,
-          password: document.getElementById('loginPass').value,
-        },
-      });
-      currentView = 'overview';
-      document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === 'overview'));
-      showToast(`Chào mừng ${res.user.fullName} (${res.user.roleLabel})!`);
-      ctx.setState(res.state);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(firebaseAuth, provider);
     } catch (err) {
-      errEl.textContent = err.message;
-      errEl.hidden = false;
+      const code = String(err?.code || '');
+      if (
+        code.includes('popup-blocked') ||
+        code.includes('popup-closed-by-user') ||
+        code.includes('cancelled-popup-request') ||
+        code.includes('unauthorized-domain')
+      ) {
+        const fb = document.getElementById('popupFallbackBox');
+        if (fb) fb.hidden = false;
+        showLoginScreen(
+          code.includes('unauthorized-domain')
+            ? 'Tên miền này đang đồng bộ đăng nhập Google, vui lòng đợi ~60 giây và tải lại trang.'
+            : 'Không mở được cửa sổ đăng nhập Google. Hãy bấm liên kết mở tab trình duyệt mới bên dưới.'
+        );
+      } else {
+        showLoginScreen('Lỗi đăng nhập Google: ' + (err.message || code));
+      }
     } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Đăng nhập vào Trung tâm Điều hành';
+      btn.disabled = false;
     }
   });
 
   document.getElementById('btnLogout')?.addEventListener('click', async () => {
-    await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    if (firebaseAuth) await signOut(firebaseAuth).catch(() => {});
     appState = null;
-    showLoginScreen();
+    showLoginScreen('');
     showToast('Đã đăng xuất an toàn.');
   });
 }
 
 async function boot() {
+  // Chuẩn hóa 127.0.0.1 sang localhost để tương thích Google Sign-In
+  const standaloneUrl = new URL(window.location.href);
+  if (standaloneUrl.hostname === '127.0.0.1') {
+    standaloneUrl.hostname = 'localhost';
+    window.location.replace(standaloneUrl.toString());
+    return;
+  }
+
   bindAuthUI();
 
   document.querySelectorAll('.nav-item').forEach((btn) => {
@@ -257,14 +288,37 @@ async function boot() {
   document.getElementById('btnSyncSheets')?.addEventListener('click', () => ctx.syncSheets());
 
   try {
-    const me = await api('/api/auth/me');
-    if (!me.authenticated) {
-      showLoginScreen();
-      return;
-    }
-    await ctx.refresh();
-  } catch {
-    showLoginScreen();
+    const res = await fetch('/api/public/firebase-config');
+    if (!res.ok) throw new Error('Không tải được cấu hình đăng nhập.');
+    const firebaseConfig = await res.json();
+    const fbApp = initializeApp(firebaseConfig);
+    firebaseAuth = getAuth(fbApp);
+
+    setAuthTokenGetter(async () => {
+      const user = firebaseAuth.currentUser;
+      if (!user) return '';
+      return user.getIdToken();
+    });
+
+    onAuthStateChanged(firebaseAuth, async (user) => {
+      if (!user) {
+        appState = null;
+        showLoginScreen('');
+        return;
+      }
+      try {
+        const state = await api('/api/state');
+        ctx.setState(state);
+      } catch (err) {
+        if (err.status === 403) {
+          showLoginScreen(err.message);
+        } else {
+          showLoginScreen(err.message || 'Không xác thực được phiên đăng nhập.');
+        }
+      }
+    });
+  } catch (err) {
+    showLoginScreen(err.message);
   }
 }
 

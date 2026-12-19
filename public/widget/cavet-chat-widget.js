@@ -105,6 +105,7 @@
   const sendBtn = shadow.getElementById('sendBtn');
 
   let sessionId = null;
+  let sessionToken = null;
 
   function appendBubble(role, text, handoff = false) {
     const div = document.createElement('div');
@@ -115,7 +116,7 @@
   }
 
   async function ensureSession() {
-    if (sessionId) return sessionId;
+    if (sessionId && sessionToken) return sessionId;
     const res = await fetch(`${apiBase}/api/agent2/sessions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -127,6 +128,7 @@
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     sessionId = data.session.id;
+    sessionToken = data.sessionToken || '';
     (data.session.messages || []).forEach((m) => appendBubble('ai', m.text));
     return sessionId;
   }
@@ -141,7 +143,10 @@
       const sid = await ensureSession();
       const res = await fetch(`${apiBase}/api/agent2/sessions/${sid}/message`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-session-token': sessionToken || '',
+        },
         body: JSON.stringify({ text: clean }),
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
