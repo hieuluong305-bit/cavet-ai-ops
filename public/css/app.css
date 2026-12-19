@@ -627,23 +627,29 @@ button, input, select, textarea {
 /* Grid Splits */
 .split-2 {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: 18px;
   align-items: start;
 }
 
 .split-equal {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
 
 .split-chat {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: 18px;
   align-items: stretch;
+}
+
+.split-2 > *,
+.split-equal > *,
+.split-chat > * {
+  min-width: 0;
 }
 
 /* Tables */
@@ -936,6 +942,8 @@ table.data-table {
   border-radius: 0 8px 8px 0;
   font-size: 13px;
   color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .code-block {
@@ -947,6 +955,7 @@ table.data-table {
   border-radius: var(--radius-sm);
   overflow-x: auto;
   white-space: pre;
+  max-width: 100%;
   line-height: 1.55;
 }
 
