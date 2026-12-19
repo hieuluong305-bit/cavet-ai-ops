@@ -1,5 +1,4 @@
 // Bộ kết nối gửi tin thật ra Facebook Fanpage Messenger, Zalo OA, Zalo ZNS & Telegram Bot API
-// Tự động chạy Live khi có Token thật trong Cấu hình / .env, và chạy Dry-Run an toàn khi chưa cấu hình.
 
 function normalizeVnPhone84(phone = '') {
   const digits = String(phone).replace(/[^\d]/g, '');
@@ -16,7 +15,7 @@ export async function sendFacebookMessengerText({ psid, text, pageAccessToken })
       delivered: false,
       dryRun: true,
       provider: 'meta-graph-v21',
-      reason: !token ? 'Chưa cấu hình FB_PAGE_ACCESS_TOKEN (chế độ mô phỏng)' : 'Thiếu PSID người nhận',
+      reason: !token ? 'Chưa cấu hình FB_PAGE_ACCESS_TOKEN' : 'Thiếu PSID người nhận',
     };
   }
 
@@ -54,7 +53,7 @@ export async function sendZaloOaMessage({ userId, text, accessToken }) {
       delivered: false,
       dryRun: true,
       provider: 'zalo-oa-v3',
-      reason: !token ? 'Chưa cấu hình ZALO_OA_ACCESS_TOKEN (chế độ mô phỏng)' : 'Thiếu Zalo user_id',
+      reason: !token ? 'Chưa cấu hình ZALO_OA_ACCESS_TOKEN' : 'Thiếu Zalo user_id',
     };
   }
 
@@ -95,7 +94,7 @@ export async function sendZaloZnsTemplate({ phone, templateId, templateData = {}
       dryRun: true,
       provider: 'zalo-zns',
       reason: !token
-        ? 'Chưa cấu hình ZALO_OA_ACCESS_TOKEN (đã ghi nhật ký gửi mô phỏng)'
+        ? 'Chưa cấu hình ZALO_OA_ACCESS_TOKEN'
         : !templateId
         ? 'Chưa khai báo Zalo ZNS Template ID'
         : 'Số điện thoại không hợp lệ',
@@ -132,19 +131,23 @@ export async function sendZaloZnsTemplate({ phone, templateId, templateData = {}
   };
 }
 
-export async function sendTelegramGroupMessage({ chatId, text, botToken }) {
+export async function sendTelegramGroupMessage({ chatId, text, botToken, parseMode = '' }) {
   const token = (botToken || process.env.TELEGRAM_BOT_TOKEN || '').trim();
-  if (!token || !chatId) {
+  const targetChat = String(chatId || process.env.TELEGRAM_CHAT_ID || '').trim();
+  if (!token || !targetChat) {
     return { delivered: false, dryRun: true, provider: 'telegram-bot-api' };
   }
+
+  const payload = {
+    chat_id: targetChat,
+    text: String(text).slice(0, 4000),
+  };
+  if (parseMode) payload.parse_mode = parseMode;
 
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text: String(text).slice(0, 4000),
-    }),
+    body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
   return {
@@ -154,6 +157,25 @@ export async function sendTelegramGroupMessage({ chatId, text, botToken }) {
     messageId: data.result?.message_id || '',
     error: data.ok ? undefined : data.description,
   };
+}
+
+export async function setTelegramWebhook({ botToken, webhookUrl, secretToken }) {
+  const token = (botToken || process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  if (!token) throw new Error('Chưa cấu hình Telegram Bot Token.');
+  const res = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      url: webhookUrl,
+      secret_token: secretToken || undefined,
+      allowed_updates: ['message', 'channel_post'],
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    throw new Error(data.description || `Telegram setWebhook lỗi HTTP ${res.status}`);
+  }
+  return data;
 }
 
 export async function downloadTelegramFileAsBase64({ fileId, botToken }) {

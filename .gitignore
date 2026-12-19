@@ -1,10 +1,10 @@
 node_modules/
 .env
-.env.local
-.env.production
-data/*.sqlite
-data/*.sqlite-wal
-data/*.sqlite-shm
-data/*.json
+.env.*
+!.env.example
+data/
 *.log
 .DS_Store
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

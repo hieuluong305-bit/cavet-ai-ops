@@ -1,0 +1,29 @@
+name: CavetAI Nightly Signal Auto-Ops (01:00 VN)
+
+on:
+  schedule:
+    # 18:00 UTC = 01:00 sáng giờ Việt Nam (UTC+7) hằng ngày
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nightly-signal-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Agent 01 Real Signal Ingest (56 Groups)
+        env:
+          SOCIAL_LISTENING_FEED_URL: ${{ secrets.SOCIAL_LISTENING_FEED_URL }}
+          CAVET_OPS_API_URL: ${{ secrets.CAVET_OPS_API_URL }}
+          N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+        run: node scripts/nightly-signal-cron.mjs

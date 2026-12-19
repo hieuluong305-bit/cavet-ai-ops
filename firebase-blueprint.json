@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "AppSettings": {
+      "title": "App Settings",
+      "description": "Cấu hình nghiệp vụ, hạn mức vay và thông tin công khai (không chứa API key bí mật)",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 120 },
+        "hotline": { "type": "string", "maxLength": 40 },
+        "zaloPhone": { "type": "string", "maxLength": 40 },
+        "workingHours": { "type": "string", "maxLength": 120 },
+        "motoMin": { "type": "number" },
+        "motoMax": { "type": "number" },
+        "carMin": { "type": "number" },
+        "carMax": { "type": "number" },
+        "maxLtvPercent": { "type": "number" },
+        "monthlyRatePercent": { "type": "number" },
+        "monthlyFeePercent": { "type": "number" },
+        "googleSheetId": { "type": "string", "maxLength": 200 },
+        "sheetsScriptUrl": { "type": "string", "maxLength": 500 },
+        "telegramChatId": { "type": "string", "maxLength": 100 },
+        "geminiModel": { "type": "string", "maxLength": 100 },
+        "autoSyncSheets": { "type": "boolean" },
+        "lastSheetSyncAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["brandName"]
+    },
+    "SystemSecrets": {
+      "title": "System Secrets",
+      "description": "API keys và webhook tokens chỉ backend Admin SDK được truy cập",
+      "type": "object",
+      "properties": {
+        "geminiApiKey": { "type": "string", "maxLength": 500 },
+        "fbPageAccessToken": { "type": "string", "maxLength": 1000 },
+        "zaloOaAccessToken": { "type": "string", "maxLength": 1000 },
+        "zaloGroupSecret": { "type": "string", "maxLength": 200 },
+        "telegramBotToken": { "type": "string", "maxLength": 300 },
+        "telegramWebhookSecret": { "type": "string", "maxLength": 200 },
+        "n8nApiKey": { "type": "string", "maxLength": 200 },
+        "googleServiceAccountJson": { "type": "string", "maxLength": 10000 },
+        "socialFeedUrl": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "AppUser": {
+      "title": "App User",
+      "description": "Nhân sự được cấp quyền truy cập RBAC qua Google Sign-In",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 200 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "fullName": { "type": "string", "maxLength": 150 },
+        "role": { "type": "string", "pattern": "^(admin|advisor|sale)$" },
+        "branch": { "type": "string", "maxLength": 150 },
+        "active": { "type": "boolean" },
+        "lastLoginAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["email", "fullName", "role", "active"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Phòng giao dịch và điểm thẩm định xe",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "name": { "type": "string", "maxLength": 120 },
+        "province": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 250 },
+        "manager": { "type": "string", "maxLength": 120 },
+        "hotline": { "type": "string", "maxLength": 40 },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "name", "province"]
+    },
+    "VehicleCatalogItem": {
+      "title": "Vehicle Catalog Item",
+      "description": "Dòng xe tham chiếu định giá LTV",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "label": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "maxLength": 40 },
+        "basePrice": { "type": "number" },
+        "keywords": { "type": "array" }
+      },
+      "required": ["id", "label", "type", "basePrice"]
+    },
+    "MonitoredGroup": {
+      "title": "Monitored Group",
+      "description": "Danh sách hội nhóm mục tiêu cho Agent 01 Signal",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "name": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "province": { "type": "string", "maxLength": 80 },
+        "members": { "type": "number" },
+        "active": { "type": "boolean" },
+        "lastScanAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["id", "name", "active"]
+    },
+    "SignalLead": {
+      "title": "Signal Lead",
+      "description": "Khách hàng tiềm năng thu từ quét hội nhóm thật",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "customerName": { "type": "string", "maxLength": 150 },
+        "groupName": { "type": "string", "maxLength": 200 },
+        "province": { "type": "string", "maxLength": 80 },
+        "vehicleModel": { "type": "string", "maxLength": 150 },
+        "requestedAmount": { "type": "number" },
+        "signalScore": { "type": "number" },
+        "status": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "customerName", "status"]
+    },
+    "ChatSession": {
+      "title": "Chat Session",
+      "description": "Phiên hội thoại / lead từ Website, Trang Định Giá 15s, Fanpage, Zalo OA",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "channel": { "type": "string", "maxLength": 100 },
+        "customerName": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "vehicleModel": { "type": "string", "maxLength": 150 },
+        "requestedAmount": { "type": "number" },
+        "escalated": { "type": "boolean" },
+        "status": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "channel", "customerName", "status"]
+    },
+    "ApprovalTicket": {
+      "title": "Approval Ticket",
+      "description": "Phiếu duyệt phương án vay Agent 03 HITL",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "customerName": { "type": "string", "maxLength": 150 },
+        "proposedAmount": { "type": "number" },
+        "termMonths": { "type": "number" },
+        "status": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "customerName", "status"]
+    },
+    "Dossier": {
+      "title": "Loan Dossier",
+      "description": "Hồ sơ CRM vay cavet xe máy và ô tô",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "customerName": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "vehicleModel": { "type": "string", "maxLength": 150 },
+        "licensePlate": { "type": "string", "maxLength": 40 },
+        "loanAmount": { "type": "number" },
+        "status": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "customerName", "status"]
+    },
+    "ZaloFeedMessage": {
+      "title": "Zalo Feed Message",
+      "description": "Nhật ký tin nhắn tiếp nhận nội bộ từ nhóm Zalo / Telegram",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "sender": { "type": "string", "maxLength": 150 },
+        "role": { "type": "string", "maxLength": 40 },
+        "text": { "type": "string", "maxLength": 4000 }
+      },
+      "required": ["id", "sender", "text"]
+    },
+    "CareTask": {
+      "title": "Care Task",
+      "description": "Lịch chăm sóc khách hàng sau giải ngân D+1, T-3, D+30",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "customerName": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "milestone": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "customerName", "status"]
+    },
+    "CommunityPartner": {
+      "title": "Community Partner",
+      "description": "Đối tác thợ xe, gara, CTV giới thiệu khách",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "name": { "type": "string", "maxLength": 150 },
+        "province": { "type": "string", "maxLength": 80 },
+        "referralsCount": { "type": "number" },
+        "status": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "name", "status"]
+    },
+    "CompetitorIntel": {
+      "title": "Competitor Intel",
+      "description": "Tin tình báo đối thủ và chiến lược phản ứng",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "competitor": { "type": "string", "maxLength": 150 },
+        "province": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["id", "competitor", "status"]
+    },
+    "WebhookLog": {
+      "title": "Webhook Log",
+      "description": "Nhật ký sự kiện webhook và đồng bộ",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "channel": { "type": "string", "maxLength": 150 },
+        "direction": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["id", "channel", "status", "summary"]
+    }
+  },
+  "firestore": {
+    "/settings/{docId}": { "schema": "AppSettings", "description": "Cấu hình hệ thống (server-only Admin SDK)" },
+    "/systemSecrets/{docId}": { "schema": "SystemSecrets", "description": "API keys và tokens bảo mật (server-only Admin SDK)" },
+    "/appUsers/{email}": { "schema": "AppUser", "description": "Danh sách nhân sự RBAC qua Google Sign-In (server-only)" },
+    "/branches/{branchId}": { "schema": "Branch", "description": "Danh mục chi nhánh / PGD (server-only)" },
+    "/vehicleCatalog/{vehicleId}": { "schema": "VehicleCatalogItem", "description": "Bảng định giá xe tham chiếu (server-only)" },
+    "/groups/{groupId}": { "schema": "MonitoredGroup", "description": "Hội nhóm mục tiêu cho Agent Signal (server-only)" },
+    "/signalLeads/{leadId}": { "schema": "SignalLead", "description": "KHM từ Agent Signal (server-only)" },
+    "/chatSessions/{sessionId}": { "schema": "ChatSession", "description": "Hội thoại & lead công khai từ Agent 02 / Định giá 15s (server-only)" },
+    "/approvals/{approvalId}": { "schema": "ApprovalTicket", "description": "Phiếu duyệt tư vấn Agent 03 HITL (server-only)" },
+    "/dossiers/{dossierId}": { "schema": "Dossier", "description": "Hồ sơ CRM vay cavet xe (server-only)" },
+    "/zaloGroupFeed/{msgId}": { "schema": "ZaloFeedMessage", "description": "Tin nhắn tiếp nhận Zalo/Telegram (server-only)" },
+    "/careTasks/{taskId}": { "schema": "CareTask", "description": "Lịch chăm sóc khách sau giải ngân (server-only)" },
+    "/communityPartners/{partnerId}": { "schema": "CommunityPartner", "description": "Đối tác cộng đồng & CTV gara (server-only)" },
+    "/competitorIntel/{intelId}": { "schema": "CompetitorIntel", "description": "Tin tình báo đối thủ (server-only)" },
+    "/webhookLogs/{logId}": { "schema": "WebhookLog", "description": "Nhật ký hệ thống & webhook (server-only)" }
+  }
+}

@@ -1,0 +1,12 @@
+.git/
+.env
+.env.*
+data/
+docs/
+Dockerfile
+docker-compose.yml
+render.yaml
+n8n/
+node_modules/.cache/
+.cache/
+*.log

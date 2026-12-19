@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import express from 'express';
 import {
   agent1AnalyzeSignalPosts,
@@ -12,11 +13,18 @@ import {
   sendTelegramGroupMessage,
   sendZaloOaMessage,
 } from './connectors.js';
-import { addWebhookLog, getDb, nowVnString, saveDb, timeVnShort } from './db.js';
-import { formatVnd } from './policy.js';
+import { addWebhookLog, flushDb, getDb, nextDocId, nowVnString, timeVnShort } from './db.js';
+import { formatShortVnd, formatVnd } from './policy.js';
+
+function safeEqual(a = '', b = '') {
+  const bufA = Buffer.from(String(a || ''));
+  const bufB = Buffer.from(String(b || ''));
+  if (!bufA.length || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 async function createIntakeDossierFromParsed({ db, parsed, rawMessage, advisorName, groupName, sourceChannel, engineMode }) {
-  const dossierId = `HS-2026-${String(db.dossiers.length + 1).padStart(3, '0')}`;
+  const dossierId = nextDocId('dossiers', 'HS-2026-', 1);
   const dossier = {
     id: dossierId,
     createdAt: nowVnString(),
@@ -40,7 +48,7 @@ async function createIntakeDossierFromParsed({ db, parsed, rawMessage, advisorNa
   db.dossiers.unshift(dossier);
 
   db.zaloGroupFeed.push({
-    id: `ZG-${db.zaloGroupFeed.length + 1}`,
+    id: nextDocId('zaloGroupFeed', 'ZG-', 1),
     time: timeVnShort(),
     sender: `${advisorName} (${sourceChannel})`,
     role: 'advisor',
@@ -51,10 +59,10 @@ async function createIntakeDossierFromParsed({ db, parsed, rawMessage, advisorNa
   const extraTech = dossier.chassisNumber
     ? `\n• Số khung: ${dossier.chassisNumber} | Số máy: ${dossier.engineNumber || '—'}`
     : '';
-  const replyText = `✅ Đã tự động nhập hồ sơ ${dossierId} vào SQLite CRM!\n• Khách: ${dossier.customerName} — ${dossier.phone} (${dossier.province})\n• Tài sản: ${dossier.vehicleModel} | Biển: ${dossier.licensePlate}${extraTech}\n• Số tiền: ${formatVnd(dossier.loanAmount)} | Trạng thái: ${dossier.status}${parsed.missingFields?.length ? `\n⚠️ Nhờ bổ sung: ${parsed.missingFields.join(', ')}` : ''}`;
+  const replyText = `Đã tự động nhập hồ sơ ${dossierId} vào CRM!\n• Khách: ${dossier.customerName} — ${dossier.phone} (${dossier.province})\n• Tài sản: ${dossier.vehicleModel} | Biển: ${dossier.licensePlate}${extraTech}\n• Số tiền: ${formatVnd(dossier.loanAmount)} | Trạng thái: ${dossier.status}${parsed.missingFields?.length ? `\nLưu ý bổ sung: ${parsed.missingFields.join(', ')}` : ''}`;
 
   db.zaloGroupFeed.push({
-    id: `ZG-${db.zaloGroupFeed.length + 1}`,
+    id: nextDocId('zaloGroupFeed', 'ZG-', 1),
     time: timeVnShort(),
     sender: 'Agent Tiếp Nhận AI',
     role: 'agent',
@@ -70,7 +78,7 @@ async function createIntakeDossierFromParsed({ db, parsed, rawMessage, advisorNa
       settings: db.settings,
     });
     db.careTasks.unshift({
-      id: `CS-${501 + db.careTasks.length}`,
+      id: nextDocId('careTasks', 'CS-', 501),
       dossierId: dossier.id,
       customerName: dossier.customerName,
       phone: dossier.phone,
@@ -83,57 +91,61 @@ async function createIntakeDossierFromParsed({ db, parsed, rawMessage, advisorNa
     });
   }
 
-  saveDb();
   addWebhookLog({
     channel: `${sourceChannel} Intake Webhook`,
     direction: 'INBOUND',
     status: '200 OK',
     summary: `Agent 4 (${engineMode}) tạo tự động ${dossierId} (${dossier.customerName} - ${dossier.vehicleModel})`,
   });
+  await flushDb();
 
   return { dossier, replyText };
 }
 
-export function createWebhookRouter() {
+export function createWebhookRouter({ requireN8nKey }) {
   const router = express.Router();
 
   // 1. Facebook Fanpage Messenger — Verification Challenge (GET)
-  router.get('/facebook', (req, res) => {
+  router.get('/facebook', async (req, res) => {
     const db = getDb();
     const mode = req.query['hub.mode'];
     const token = req.query['hub.verify_token'];
     const challenge = req.query['hub.challenge'];
 
-    if (mode === 'subscribe' && token === db.settings.fbVerifyToken) {
+    if (mode === 'subscribe' && db.settings.fbVerifyToken && safeEqual(token, db.settings.fbVerifyToken)) {
       addWebhookLog({
         channel: 'Facebook Fanpage Webhook',
         direction: 'INBOUND',
         status: '200 VERIFIED',
-        summary: 'Xác thực Meta Webhook thành công với verify_token hợp lệ',
+        summary: 'Xác thực Meta Webhook thành công',
       });
+      await flushDb();
       return res.status(200).send(challenge);
     }
     return res.status(403).json({ error: 'Verify token không khớp' });
   });
 
-  // 2. Facebook Fanpage Messenger — Incoming Customer Message -> Agent 2 + Live Meta Send API
+  // 2. Facebook Fanpage Messenger — Incoming Customer Message
   router.post('/facebook', async (req, res) => {
     try {
       const db = getDb();
       const body = req.body || {};
       const entry = body.entry?.[0]?.messaging?.[0];
-      const senderId = entry?.sender?.id || body.senderId || `FB-${Date.now()}`;
-      const customerName = body.customerName || `Khách Fanpage #${String(senderId).slice(-4)}`;
+      const senderId = entry?.sender?.id || body.senderId || '';
+      const customerName = body.customerName || `Khách Fanpage #${String(senderId || Date.now()).slice(-4)}`;
       const messageText = entry?.message?.text || body.text || '';
 
       if (!messageText) {
         return res.status(200).json({ ok: true, ignored: true });
       }
+      if (!senderId) {
+        return res.status(400).json({ error: 'Thiếu senderId' });
+      }
 
       let session = db.chatSessions.find((s) => s.externalId === senderId);
       if (!session) {
         session = {
-          id: `CHAT-${201 + db.chatSessions.length}`,
+          id: nextDocId('chatSessions', 'CHAT-', 201),
           externalId: senderId,
           channel: 'Fanpage Messenger',
           customerName,
@@ -143,6 +155,7 @@ export function createWebhookRouter() {
           appointmentTime: '',
           branch: '',
           escalated: false,
+          escalationUrgency: '',
           escalationReason: '',
           status: 'Đang tư vấn AI',
           updatedAt: nowVnString(),
@@ -167,12 +180,17 @@ export function createWebhookRouter() {
         session.escalationUrgency = aiRes.escalationUrgency || 'CAO';
         session.escalationReason = aiRes.escalationReason;
         session.status = 'Chờ người thật gọi';
+        if (db.settings.telegramBotToken && db.settings.telegramChatId) {
+          await sendTelegramGroupMessage({
+            chatId: db.settings.telegramChatId,
+            botToken: db.settings.telegramBotToken,
+            text: `CA KHÓ FANPAGE CẦN GỌI LẠI (${session.id})\nKhách: ${session.customerName} (${session.phone || 'chưa có SĐT'})\nXe: ${session.vehicleModel || 'Chưa rõ'} | ${formatShortVnd(session.requestedAmount)}\nLý do: ${aiRes.escalationReason}\nTin nhắn: ${messageText}`,
+          }).catch(() => {});
+        }
       } else if (aiRes.bookingConfirmed) {
         session.status = 'Đã chốt lịch hẹn';
       }
-      saveDb();
 
-      // Tự động gửi ngược tin trả lời về Fanpage Messenger thật nếu đã gắn FB_PAGE_ACCESS_TOKEN
       const sendResult = await sendFacebookMessengerText({
         psid: senderId,
         text: aiRes.reply,
@@ -185,6 +203,7 @@ export function createWebhookRouter() {
         status: sendResult.delivered ? 'LIVE SENT' : aiRes.shouldEscalate ? 'HANDOFF' : '200 OK',
         summary: `${customerName}: "${messageText.slice(0, 55)}" -> AI phản hồi (${aiRes.engineMode}${sendResult.delivered ? ' · đã gửi Meta API' : ''})`,
       });
+      await flushDb();
 
       return res.json({
         ok: true,
@@ -198,34 +217,35 @@ export function createWebhookRouter() {
     }
   });
 
-  // 3. Zalo OA Webhook — Incoming customer reply / care feedback or sales inquiry + Live Zalo OA Reply
+  // 3. Zalo OA Webhook — Incoming customer reply / care feedback or sales inquiry
   router.post('/zalo-oa', async (req, res) => {
     try {
       const db = getDb();
       const body = req.body || {};
-      const senderId = body.sender?.id || body.phone || `ZALO-${Date.now()}`;
-      const customerName = body.customerName || `Khách Zalo #${String(senderId).slice(-4)}`;
+      const senderId = body.sender?.id || body.phone || '';
+      const customerName = body.customerName || `Khách Zalo #${String(senderId || Date.now()).slice(-4)}`;
       const text = body.message?.text || body.text || '';
       if (!text) return res.json({ ok: true, ignored: true });
+      if (!senderId) return res.status(400).json({ error: 'Thiếu sender.id hoặc phone' });
 
       const careItem = db.careTasks.find((c) => (body.phone && c.phone === body.phone) || c.customerName === customerName);
       if (careItem) {
         careItem.customerReply = text;
         careItem.status = 'Khách có nhu cầu mới';
-        saveDb();
         addWebhookLog({
           channel: 'Zalo OA Care Webhook',
           direction: 'INBOUND',
           status: '200 OK',
           summary: `Phản hồi CSKH từ ${careItem.customerName}: "${text.slice(0, 70)}"`,
         });
+        await flushDb();
         return res.json({ ok: true, routedTo: 'agent5_care', careTaskId: careItem.id });
       }
 
       let session = db.chatSessions.find((s) => s.externalId === senderId);
       if (!session) {
         session = {
-          id: `CHAT-${201 + db.chatSessions.length}`,
+          id: nextDocId('chatSessions', 'CHAT-', 201),
           externalId: senderId,
           channel: 'Zalo OA 24/7',
           customerName,
@@ -235,6 +255,7 @@ export function createWebhookRouter() {
           appointmentTime: '',
           branch: '',
           escalated: false,
+          escalationUrgency: '',
           escalationReason: '',
           status: 'Đang tư vấn AI',
           updatedAt: nowVnString(),
@@ -259,7 +280,6 @@ export function createWebhookRouter() {
         session.status = 'Đã chốt lịch hẹn';
       }
       session.updatedAt = nowVnString();
-      saveDb();
 
       const delivery = await sendZaloOaMessage({
         userId: body.sender?.id,
@@ -273,6 +293,7 @@ export function createWebhookRouter() {
         status: delivery.delivered ? 'LIVE SENT' : '200 OK',
         summary: `${customerName} qua Zalo OA -> Agent 2 phản hồi tự động${delivery.delivered ? ' (đã gửi Zalo OA API)' : ''}`,
       });
+      await flushDb();
 
       return res.json({ ok: true, routedTo: 'agent2_closer', sessionId: session.id, reply: aiRes.reply, delivery });
     } catch (err) {
@@ -280,12 +301,12 @@ export function createWebhookRouter() {
     }
   });
 
-  // 4. Zalo Group Internal Intake Webhook (hỗ trợ cả Text lẫn Ảnh Cavet Base64 OCR!)
+  // 4. Zalo Group Internal Intake Webhook (bắt buộc xác thực secret hoặc user đăng nhập)
   router.post('/zalo-group', async (req, res) => {
     try {
       const db = getDb();
       const {
-        secret,
+        secret = '',
         groupName = 'Zalo Tiếp Nhận Hồ Sơ - Webhook',
         advisorName = 'Cố vấn Zalo',
         message = '',
@@ -294,8 +315,9 @@ export function createWebhookRouter() {
         fileName = 'cavet-zalo.jpg',
       } = req.body || {};
 
-      if (secret && secret !== db.settings.zaloGroupSecret) {
-        return res.status(403).json({ error: 'Zalo Group Webhook secret không đúng' });
+      const headerSecret = req.headers['x-zalo-group-secret'] || secret;
+      if (!req.user && db.settings.zaloGroupSecret && !safeEqual(headerSecret, db.settings.zaloGroupSecret)) {
+        return res.status(403).json({ error: 'Zalo Group Webhook secret không hợp lệ' });
       }
       if (!message.trim() && !imageBase64) {
         return res.status(400).json({ error: 'Thiếu nội dung tin nhắn (message) hoặc ảnh cavet (imageBase64)' });
@@ -335,12 +357,12 @@ export function createWebhookRouter() {
     }
   });
 
-  // 5. Telegram Group Bot Webhook — Cố vấn gửi ảnh Cavet + ghi chú vào nhóm Telegram -> Vision OCR & tự trả lời nhóm!
+  // 5. Telegram Group Bot Webhook (bắt buộc xác thực secret token hoặc user đăng nhập)
   router.post('/telegram-group', async (req, res) => {
     try {
       const db = getDb();
-      const tgSecret = req.headers['x-telegram-bot-api-secret-token'];
-      if (tgSecret && db.settings.telegramWebhookSecret && tgSecret !== db.settings.telegramWebhookSecret) {
+      const tgSecret = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+      if (!req.user && db.settings.telegramWebhookSecret && !safeEqual(tgSecret, db.settings.telegramWebhookSecret)) {
         return res.status(403).json({ error: 'Telegram secret token không khớp' });
       }
 
@@ -413,8 +435,8 @@ export function createWebhookRouter() {
     }
   });
 
-  // 6. Signal Nightly Feed Ingest Webhook (dành cho n8n quét 50-60 nhóm đẩy về)
-  router.post('/signal-ingest', async (req, res) => {
+  // 6. Signal Nightly Feed Ingest Webhook (bắt buộc x-n8n-key hoặc user đăng nhập)
+  router.post('/signal-ingest', requireN8nKey, async (req, res) => {
     try {
       const db = getDb();
       const posts = Array.isArray(req.body?.posts) ? req.body.posts : req.body?.text ? [req.body] : [];
@@ -428,14 +450,15 @@ export function createWebhookRouter() {
         settings: db.settings,
       });
 
+      const baseSeq = nextDocId('signalLeads', 'SIG-', 101);
+      const startNum = Number(baseSeq.replace('SIG-', '')) || 101;
       const created = leads.map((lead, idx) => ({
-        id: `SIG-${101 + db.signalLeads.length + idx}`,
+        id: `SIG-${String(startNum + idx).padStart(3, '0')}`,
         scannedAt: nowVnString(),
         ...lead,
         status: 'Chờ duyệt gửi',
       }));
       db.signalLeads.unshift(...created);
-      saveDb();
 
       addWebhookLog({
         channel: 'Signal Feed Ingest Webhook',
@@ -443,6 +466,7 @@ export function createWebhookRouter() {
         status: '200 OK',
         summary: `Phân tích ${posts.length} bài hội nhóm -> Tạo ${created.length} KHM tiềm năng (${engineMode})`,
       });
+      await flushDb();
 
       return res.json({ ok: true, created, engineMode });
     } catch (err) {

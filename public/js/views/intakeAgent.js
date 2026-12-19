@@ -8,7 +8,7 @@ export function renderIntakeAgent(state, ctx) {
     <div class="alert-banner alert-brand">
       <div>
         <strong>Agent Tiếp Nhận Nhóm Zalo/Telegram + Gemini Vision OCR Ảnh Cavet</strong>
-        <div style="font-size:12.5px;margin-top:2px">Cố vấn nhắn 1 dòng vào nhóm <strong>HOẶC tải ảnh chụp Cavet/CCCD</strong> — AI tự bóc tách Họ tên, SĐT, Biển số, Số khung, Số máy, Số tiền nhập thẳng SQLite CRM &amp; Google Sheets.</div>
+        <div style="font-size:12.5px;margin-top:2px">Cố vấn nhắn 1 dòng vào nhóm <strong>HOẶC tải ảnh chụp Cavet/CCCD</strong> — AI tự bóc tách Họ tên, SĐT, Biển số, Số khung, Số máy, Số tiền nhập thẳng CRM &amp; Google Sheets.</div>
       </div>
       <div class="toolbar">
         <span class="tag tag-sky mono">POST /api/webhooks/zalo-group</span>
@@ -100,7 +100,7 @@ export function renderIntakeAgent(state, ctx) {
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">Hồ sơ tự động nhập vào SQLite CRM (${dossiers.length})</h2>
+            <h2 class="panel-title">Hồ sơ tự động nhập vào CRM (${dossiers.length})</h2>
             <p class="panel-desc">Tự động chuẩn hóa từng cột — bao gồm số khung, số máy từ ảnh Cavet OCR</p>
           </div>
           <button class="btn btn-ghost btn-sm" id="btnGoFullCrm">Mở sổ CRM →</button>

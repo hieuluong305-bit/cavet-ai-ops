@@ -18,9 +18,9 @@ export function renderSettingsView(state, ctx) {
         <button class="tab-btn ${activeSettingsTab === 'integrations' ? 'active' : ''}" data-stab="integrations">1. AI, Token &amp; Webhook</button>
         <button class="tab-btn ${activeSettingsTab === 'vehicles' ? 'active' : ''}" data-stab="vehicles">2. Bảng Định Giá Xe (${vehicleCatalog.length})</button>
         <button class="tab-btn ${activeSettingsTab === 'branches' ? 'active' : ''}" data-stab="branches">3. Chi Nhánh / PGD (${branches.length})</button>
-        <button class="tab-btn ${activeSettingsTab === 'users' ? 'active' : ''}" data-stab="users">4. Tài Khoản &amp; RBAC (${users.length})</button>
+        <button class="tab-btn ${activeSettingsTab === 'users' ? 'active' : ''}" data-stab="users">4. Nhân Sự &amp; Phân Quyền (${users.length})</button>
       </div>
-      <span class="tag tag-brand mono">${esc(dbStats.engine || 'SQLite WAL')} · ${dbStats.sizeKb || 0} KB</span>
+      <span class="tag tag-brand mono">${esc(dbStats.status || 'Đã đồng bộ')} · ${dbStats.recordsCount || 0} bản ghi</span>
     </div>
   `;
 
@@ -32,10 +32,10 @@ export function renderSettingsView(state, ctx) {
         <section class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Cấu hình Production AI, Kênh Gửi Tin Thật &amp; Google Service Account</h2>
-              <p class="panel-desc">Nhập API Key/Token để bật gửi tin thật qua Gemini 4, Meta Messenger, Zalo OA/ZNS &amp; Telegram Bot</p>
+              <h2 class="panel-title">Kết Nối Kênh Thật &amp; Khóa API</h2>
+              <p class="panel-desc">Lưu khóa bảo mật trực tiếp ở máy chủ (không lộ ra trình duyệt khách hàng)</p>
             </div>
-            <span class="tag ${settings.hasGeminiKey ? 'tag-brand' : 'tag-warn'}">${settings.hasGeminiKey ? 'Gemini Live' : 'Smart Sim'}</span>
+            <span class="tag ${settings.hasGeminiKey ? 'tag-brand' : 'tag-warn'}">${settings.hasGeminiKey ? 'Gemini Live' : 'Chưa gắn Key AI'}</span>
           </div>
           <div class="panel-body">
             <form id="formSettings" class="form-grid">
@@ -47,17 +47,9 @@ export function renderSettingsView(state, ctx) {
                 <label for="setHotline">Hotline tổng đài</label>
                 <input class="input mono" id="setHotline" value="${esc(settings.hotline)}" />
               </div>
-              <div class="field full">
-                <label for="setGeminiKey">Gemini API Key (@google/genai · Vision OCR + 6 Agent)</label>
-                <input class="input mono" id="setGeminiKey" type="password" placeholder="AIza..." value="${esc(settings.geminiApiKey || '')}" />
-              </div>
               <div class="field">
-                <label for="setModel">Mô hình AI chính</label>
-                <select class="select mono" id="setModel">
-                  <option value="gemini-4-hydrogen" ${settings.geminiModel === 'gemini-4-hydrogen' ? 'selected' : ''}>gemini-4-hydrogen</option>
-                  <option value="gemini-4-neon" ${settings.geminiModel === 'gemini-4-neon' ? 'selected' : ''}>gemini-4-neon</option>
-                  <option value="gemini-3.5-flash-lite" ${settings.geminiModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite</option>
-                </select>
+                <label for="setZaloPhone">SĐT Zalo nhận khách</label>
+                <input class="input mono" id="setZaloPhone" value="${esc(settings.zaloPhone || '')}" />
               </div>
               <div class="field">
                 <label for="setLtv">Tỷ lệ LTV tối đa (%)</label>
@@ -71,41 +63,81 @@ export function renderSettingsView(state, ctx) {
                 <label for="setCarMax">Hạn mức Ô tô tối đa (VNĐ)</label>
                 <input class="input mono" id="setCarMax" type="number" step="10000000" value="${settings.carMax}" />
               </div>
+
+              <div class="field full">
+                <label for="setGeminiKey">Gemini API Key (AI tư vấn &amp; Vision OCR đọc ảnh Cavet) ${settings.hasGeminiKey ? '✓' : ''}</label>
+                <input class="input mono" id="setGeminiKey" type="password" placeholder="AIza..." value="${esc(settings.geminiApiKey || '')}" />
+              </div>
+              <div class="field full">
+                <label for="setModel">Mô hình AI chính</label>
+                <select class="select mono" id="setModel">
+                  <option value="gemini-4-hydrogen" ${settings.geminiModel === 'gemini-4-hydrogen' ? 'selected' : ''}>gemini-4-hydrogen</option>
+                  <option value="gemini-4-neon" ${settings.geminiModel === 'gemini-4-neon' ? 'selected' : ''}>gemini-4-neon</option>
+                  <option value="gemini-3.5-flash-lite" ${settings.geminiModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="setTgToken">Telegram Bot Token ${settings.hasTelegramToken ? '✓' : ''}</label>
+                <input class="input mono" id="setTgToken" type="password" placeholder="123456:ABC-DEF..." value="${esc(settings.telegramBotToken || '')}" />
+              </div>
+              <div class="field">
+                <label for="setTgChatId">Telegram Chat ID nhóm Sale ${settings.hasTelegramChatId ? '✓' : ''}</label>
+                <input class="input mono" id="setTgChatId" placeholder="-1001234567890" value="${esc(settings.telegramChatId || '')}" />
+              </div>
+
+              <div class="field full">
+                <label for="setSheetId">Google Sheets CRM ID</label>
+                <input class="input mono" id="setSheetId" value="${esc(settings.googleSheetId || '')}" />
+              </div>
+              <div class="field full">
+                <label for="setSheetsScriptUrl">Google Sheets Apps Script Web App URL (cầu nối 0đ từ Code.gs) ${settings.hasSheetsBridge ? '✓' : ''}</label>
+                <input class="input mono" id="setSheetsScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(settings.sheetsScriptUrl || '')}" />
+              </div>
+
               <div class="field">
                 <label for="setFbPageToken">Facebook Page Access Token ${settings.hasFbToken ? '✓' : ''}</label>
                 <input class="input mono" id="setFbPageToken" type="password" placeholder="EAAG..." value="${esc(settings.fbPageAccessToken || '')}" />
               </div>
               <div class="field">
                 <label for="setFbToken">FB Webhook Verify Token</label>
-                <input class="input mono" id="setFbToken" value="${esc(settings.fbVerifyToken)}" />
+                <input class="input mono" id="setFbToken" value="${esc(settings.fbVerifyToken || '')}" />
               </div>
+
               <div class="field">
                 <label for="setZaloToken">Zalo OA Access Token ${settings.hasZaloToken ? '✓' : ''}</label>
                 <input class="input mono" id="setZaloToken" type="password" placeholder="Zalo OA Token..." value="${esc(settings.zaloOaAccessToken || '')}" />
               </div>
               <div class="field">
-                <label for="setZnsD1">Zalo ZNS Template ID (D+1 / T-3)</label>
+                <label for="setZnsD1">Zalo ZNS Template ID (D+1)</label>
                 <input class="input mono" id="setZnsD1" placeholder="VD: 318492" value="${esc(settings.zaloZnsTemplateD1 || '')}" />
               </div>
               <div class="field">
-                <label for="setTgToken">Telegram Group Bot Token ${settings.hasTelegramToken ? '✓' : ''}</label>
-                <input class="input mono" id="setTgToken" type="password" placeholder="123456:ABC-DEF..." value="${esc(settings.telegramBotToken || '')}" />
+                <label for="setZnsT3">Zalo ZNS Template ID (T-3)</label>
+                <input class="input mono" id="setZnsT3" placeholder="VD: 318493" value="${esc(settings.zaloZnsTemplateT3 || '')}" />
               </div>
               <div class="field">
-                <label for="setN8nKey">n8n API Key (header x-n8n-key)</label>
-                <input class="input mono" id="setN8nKey" value="${esc(settings.n8nApiKey || '')}" />
+                <label for="setN8nKey">Khóa Cron / n8n (x-n8n-key)</label>
+                <input class="input mono" id="setN8nKey" type="password" placeholder="Để trống nếu giữ nguyên" value="${esc(settings.n8nApiKey || '')}" />
               </div>
+
               <div class="field full">
-                <label for="setSheetId">Google Sheets CRM ID</label>
-                <input class="input mono" id="setSheetId" value="${esc(settings.googleSheetId)}" />
+                <label for="setSocialFeedUrl">Social Listening Feed URL (Apify / n8n JSON cho Agent 01) ${settings.hasSocialFeed ? '✓' : ''}</label>
+                <input class="input mono" id="setSocialFeedUrl" type="password" placeholder="https://api.apify.com/v2/..." value="${esc(settings.socialFeedUrl || '')}" />
               </div>
+
               <div class="field full">
-                <label for="setSaJson">Google Service Account JSON (cho VPS/Docker chạy 24/7) ${settings.hasServiceAccount ? '✓ Đã cấu hình' : ''}</label>
-                <textarea class="textarea mono" id="setSaJson" rows="2" placeholder='Dán toàn bộ nội dung file service-account.json vào đây khi deploy lên VPS/Render...'>${esc(settings.googleServiceAccountJson || '')}</textarea>
+                <label for="setSaJson">Google Service Account JSON (tùy chọn nâng cao thay cho Apps Script) ${settings.hasServiceAccount ? '✓ Đã cấu hình' : ''}</label>
+                <textarea class="textarea mono" id="setSaJson" rows="2" placeholder='Dán JSON nếu dùng Service Account...'>${esc(settings.googleServiceAccountJson || '')}</textarea>
               </div>
+
               <div class="field full" style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
-                <button type="submit" class="btn btn-primary" id="btnSaveSettings">Lưu cấu hình Production</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="btnResetDemo">Khôi phục dữ liệu mẫu gốc</button>
+                <div class="toolbar">
+                  <button type="submit" class="btn btn-primary" id="btnSaveSettings">Lưu cấu hình</button>
+                  <button type="button" class="btn btn-secondary" id="btnTestTelegram">Gửi thử Telegram</button>
+                  <button type="button" class="btn btn-secondary" id="btnSetTgWebhook">Đăng ký Webhook Telegram</button>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnResetClean">Xóa dữ liệu vận hành (về trống)</button>
               </div>
             </form>
           </div>
@@ -115,12 +147,13 @@ export function renderSettingsView(state, ctx) {
           <section class="panel">
             <div class="panel-head">
               <div>
-                <h2 class="panel-title">Mã Nhúng Website Live Chat Widget 24/7</h2>
-                <p class="panel-desc">Hoạt động công khai cho khách vãng lai mà không cần đăng nhập</p>
+                <h2 class="panel-title">Trang Định Giá 15s &amp; Mã Nhúng Chat 24/7</h2>
+                <p class="panel-desc">Khách hàng điền form sẽ tự lưu về hệ thống + báo Telegram + đẩy Google Sheets</p>
               </div>
-              <a href="/widget/demo-landing.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Mở Trang Demo ↗</a>
+              <a href="/dinh-gia.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Mở Trang Định Giá ↗</a>
             </div>
             <div class="panel-body" style="display:flex;flex-direction:column;gap:10px">
+              <div class="excerpt-box"><strong>Link gửi khách / chạy Ads / CTV:</strong><br><span class="mono">${esc(origin)}/dinh-gia.html?ref=TEN_CTV</span></div>
               <pre class="code-block">${esc(widgetSnippet)}</pre>
               <button class="btn btn-secondary btn-sm" id="btnCopyWidget" style="align-self:flex-start">Copy mã nhúng Website</button>
             </div>
@@ -129,8 +162,8 @@ export function renderSettingsView(state, ctx) {
           <section class="panel">
             <div class="panel-head">
               <div>
-                <h2 class="panel-title">5 Cổng Webhook + API cho n8n</h2>
-                <p class="panel-desc">Đã xuất sẵn 3 file workflow JSON trong thư mục <code>/n8n</code></p>
+                <h2 class="panel-title">5 Cổng Webhook Chính Thức</h2>
+                <p class="panel-desc">Gắn trực tiếp vào Meta Developers, Telegram Bot, Zalo OA và GitHub Actions / n8n</p>
               </div>
             </div>
             <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px">
@@ -138,13 +171,7 @@ export function renderSettingsView(state, ctx) {
               <div class="excerpt-box"><strong>2. Zalo OA &amp; CSKH:</strong> <span class="mono">${esc(origin)}/api/webhooks/zalo-oa</span></div>
               <div class="excerpt-box"><strong>3. Nhóm Zalo (Text + Ảnh OCR):</strong> <span class="mono">${esc(origin)}/api/webhooks/zalo-group</span></div>
               <div class="excerpt-box"><strong>4. Telegram Group Bot (Ảnh Cavet OCR):</strong> <span class="mono">${esc(origin)}/api/webhooks/telegram-group</span></div>
-              <div class="excerpt-box"><strong>5. n8n Signal Ingest &amp; Cron APIs:</strong> <span class="mono">${esc(origin)}/api/webhooks/signal-ingest</span> · <span class="mono">GET /api/n8n/groups</span> · <span class="mono">GET /api/n8n/care-due</span></div>
-
-              <div class="toolbar" style="padding-top:4px">
-                <button class="btn btn-secondary btn-sm" id="btnTestFbWebhook">Test Fanpage</button>
-                <button class="btn btn-secondary btn-sm" id="btnTestTgWebhook">Test Telegram OCR</button>
-                <button class="btn btn-secondary btn-sm" id="btnTestSignalWebhook">Test Signal n8n</button>
-              </div>
+              <div class="excerpt-box"><strong>5. Signal Ingest (yêu cầu header x-n8n-key):</strong> <span class="mono">${esc(origin)}/api/webhooks/signal-ingest</span></div>
             </div>
           </section>
         </div>
@@ -157,7 +184,7 @@ export function renderSettingsView(state, ctx) {
           <div class="panel-head">
             <div>
               <h2 class="panel-title">Bảng Định Giá Xe Thị Trường Tham Chiếu (${vehicleCatalog.length} dòng)</h2>
-              <p class="panel-desc">Chỉnh trực tiếp giá gốc tham chiếu — Agent 1, Agent 2, Agent 3 và OCR tự động cập nhật hạn mức LTV theo bảng này</p>
+              <p class="panel-desc">Chỉnh trực tiếp giá gốc tham chiếu — các Agent và Trang Định Giá tự động cập nhật theo bảng này</p>
             </div>
           </div>
           <div class="table-wrap" style="max-height:560px;overflow-y:auto">
@@ -303,15 +330,15 @@ export function renderSettingsView(state, ctx) {
         <section class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Danh Sách Tài Khoản Nhân Sự &amp; Phân Quyền RBAC (${users.length})</h2>
-              <p class="panel-desc">Bảo vệ dữ liệu CCCD, SĐT, biển số xe theo chuẩn phân quyền từng vai trò</p>
+              <h2 class="panel-title">Danh Sách Nhân Sự Được Cấp Quyền Google (${users.length})</h2>
+              <p class="panel-desc">Chỉ các email Google trong danh sách này mới đăng nhập được vào trung tâm điều hành</p>
             </div>
           </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Tài khoản</th>
+                  <th>Email Google</th>
                   <th>Họ tên &amp; Chi nhánh</th>
                   <th>Vai trò</th>
                   <th>Trạng thái</th>
@@ -321,7 +348,7 @@ export function renderSettingsView(state, ctx) {
               <tbody>
                 ${users.map((u) => `
                   <tr>
-                    <td class="mono nowrap"><strong>${esc(u.username)}</strong><div style="font-size:11px;color:var(--ink-muted)">${esc(u.id)}</div></td>
+                    <td class="mono nowrap"><strong>${esc(u.email)}</strong></td>
                     <td>
                       <strong>${esc(u.fullName)}</strong>
                       <div style="font-size:11.5px;color:var(--ink-muted)">${esc(u.branch)}</div>
@@ -329,7 +356,7 @@ export function renderSettingsView(state, ctx) {
                     <td><span class="tag ${u.role === 'admin' ? 'tag-brand' : u.role === 'advisor' ? 'tag-warn' : 'tag-sky'}">${esc(u.roleLabel)}</span></td>
                     <td><span class="tag ${u.active ? 'tag-brand' : 'tag-rose'}">${u.active ? 'Đang hoạt động' : 'Đã khóa'}</span></td>
                     <td class="nowrap">
-                      <button class="btn btn-ghost btn-sm" data-toggle-user="${esc(u.id)}" data-active="${u.active ? '1' : '0'}">
+                      <button class="btn btn-ghost btn-sm" data-toggle-user="${esc(encodeURIComponent(u.email))}" data-active="${u.active ? '1' : '0'}">
                         ${u.active ? 'Khóa' : 'Mở khóa'}
                       </button>
                     </td>
@@ -342,17 +369,13 @@ export function renderSettingsView(state, ctx) {
 
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">Tạo Tài Khoản Nhân Viên Mới</h2>
+            <h2 class="panel-title">Cấp Quyền Nhân Sự Mới (Bằng Email Google)</h2>
           </div>
           <div class="panel-body">
             <form id="formAddUser" class="form-grid">
-              <div class="field">
-                <label for="uUsername">Tên đăng nhập</label>
-                <input class="input mono" id="uUsername" required placeholder="VD: sale_binhduong" />
-              </div>
-              <div class="field">
-                <label for="uPassword">Mật khẩu ban đầu</label>
-                <input class="input mono" id="uPassword" type="password" required minlength="6" placeholder="Tối thiểu 6 ký tự" />
+              <div class="field full">
+                <label for="uEmail">Email Google của nhân sự</label>
+                <input class="input mono" id="uEmail" type="email" required placeholder="nhanvien@gmail.com" />
               </div>
               <div class="field full">
                 <label for="uFullName">Họ tên nhân viên</label>
@@ -371,7 +394,7 @@ export function renderSettingsView(state, ctx) {
                 <input class="input" id="uBranch" placeholder="VD: PGD Thủ Dầu Một" />
               </div>
               <div class="field full">
-                <button type="submit" class="btn btn-primary">Tạo tài khoản nhân viên</button>
+                <button type="submit" class="btn btn-primary">Cấp quyền đăng nhập Google</button>
               </div>
             </form>
           </div>
@@ -398,6 +421,7 @@ export function renderSettingsView(state, ctx) {
             body: {
               brandName: root.querySelector('#setBrand').value,
               hotline: root.querySelector('#setHotline').value,
+              zaloPhone: root.querySelector('#setZaloPhone').value,
               geminiApiKey: root.querySelector('#setGeminiKey').value,
               geminiModel: root.querySelector('#setModel').value,
               maxLtvPercent: Number(root.querySelector('#setLtv').value),
@@ -407,23 +431,49 @@ export function renderSettingsView(state, ctx) {
               fbVerifyToken: root.querySelector('#setFbToken').value,
               zaloOaAccessToken: root.querySelector('#setZaloToken').value,
               zaloZnsTemplateD1: root.querySelector('#setZnsD1').value,
+              zaloZnsTemplateT3: root.querySelector('#setZnsT3').value,
               telegramBotToken: root.querySelector('#setTgToken').value,
+              telegramChatId: root.querySelector('#setTgChatId').value,
               n8nApiKey: root.querySelector('#setN8nKey').value,
               googleSheetId: root.querySelector('#setSheetId').value,
+              sheetsScriptUrl: root.querySelector('#setSheetsScriptUrl').value,
+              socialFeedUrl: root.querySelector('#setSocialFeedUrl').value,
               googleServiceAccountJson: root.querySelector('#setSaJson').value,
             },
           });
-          showToast('Đã lưu cấu hình Production thành công!');
+          showToast('Đã lưu cấu hình thành công!');
           ctx.setState(res.state);
         } catch (err) {
           showToast(err.message, 'error');
         }
       });
 
-      root.querySelector('#btnResetDemo')?.addEventListener('click', async () => {
+      root.querySelector('#btnTestTelegram')?.addEventListener('click', async () => {
+        try {
+          await api('/api/integrations/telegram/test', { method: 'POST' });
+          showToast('Đã gửi tin nhắn kiểm tra về nhóm Telegram thành công!');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      root.querySelector('#btnSetTgWebhook')?.addEventListener('click', async () => {
+        try {
+          const res = await api('/api/integrations/telegram/set-webhook', {
+            method: 'POST',
+            body: { baseUrl: window.location.origin },
+          });
+          showToast(`Đã đăng ký Webhook Telegram -> ${res.webhookUrl}`);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      root.querySelector('#btnResetClean')?.addEventListener('click', async () => {
+        if (!window.confirm('Xác nhận xóa toàn bộ dữ liệu vận hành (leads, chat, hồ sơ CRM, lịch CSKH) để về trạng thái trống?')) return;
         try {
           const res = await api('/api/reset', { method: 'POST' });
-          showToast('Đã khôi phục toàn bộ dữ liệu mẫu gốc!');
+          showToast('Đã làm sạch dữ liệu vận hành!');
           ctx.setState(res.state);
         } catch (err) {
           showToast(err.message, 'error');
@@ -432,64 +482,9 @@ export function renderSettingsView(state, ctx) {
 
       root.querySelector('#btnCopyWidget')?.addEventListener('click', async () => {
         await navigator.clipboard.writeText(widgetSnippet).catch(() => {});
-        showToast('Đã copy đoạn mã nhúng Website Chat Widget 24/7!');
+        showToast('Đã copy mã nhúng Website Chat Widget 24/7!');
       });
 
-      root.querySelector('#btnTestFbWebhook')?.addEventListener('click', async () => {
-        try {
-          const res = await api('/api/webhooks/facebook', {
-            method: 'POST',
-            body: {
-              senderId: 'FB-TEST-' + Math.floor(1000 + Math.random() * 9000),
-              customerName: 'Nguyễn Minh Tuấn (Test Fanpage)',
-              text: 'Shop ơi mình có xe Hyundai Accent 2022 chính chủ ở Hà Nội cần vay 180tr bằng cavet, SĐT 0911223344 chiều nay 16h qua được không?',
-            },
-          });
-          showToast(`Webhook Fanpage 200 OK! Tạo phiên ${res.sessionId}.`);
-          ctx.refresh();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      });
-
-      root.querySelector('#btnTestTgWebhook')?.addEventListener('click', async () => {
-        try {
-          const res = await api('/api/webhooks/telegram-group', {
-            method: 'POST',
-            body: {
-              groupName: 'Telegram Tiếp Nhận Cavet - Test',
-              advisorName: 'Trần Minh Khoa',
-              text: 'Anh Phạm Văn Lộc 0933889900 Dĩ An Bình Dương xe Kia Seltos 2022 biển 61K-192.88 cavet gốc chính chủ đề xuất vay 260tr',
-            },
-          });
-          showToast(`Telegram Bot Webhook 200 OK! Tự nhập hồ sơ ${res.dossier.id}.`);
-          ctx.refresh();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      });
-
-      root.querySelector('#btnTestSignalWebhook')?.addEventListener('click', async () => {
-        try {
-          const res = await api('/api/webhooks/signal-ingest', {
-            method: 'POST',
-            body: {
-              posts: [{
-                groupName: 'Hội Chủ Xe Toyota Veloz (Webhook n8n)',
-                customerName: 'Lê Minh Quang',
-                province: 'Đà Nẵng',
-                postExcerpt: 'Xe Toyota Veloz 2023 chính chủ tại Đà Nẵng cần vay nhanh 280tr bằng cavet không giữ xe trong 24h.',
-              }],
-            },
-          });
-          showToast(`Webhook Signal n8n 200 OK! Thêm ${res.created[0]?.id}.`);
-          ctx.refresh();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      });
-
-      // Vehicle Valuation Catalog CRUD
       root.querySelectorAll('[data-save-veh]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const id = btn.dataset.saveVeh;
@@ -535,7 +530,6 @@ export function renderSettingsView(state, ctx) {
         }
       });
 
-      // Branch CRUD
       root.querySelector('#formAddBranch')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
@@ -568,21 +562,19 @@ export function renderSettingsView(state, ctx) {
         });
       });
 
-      // RBAC User CRUD
       root.querySelector('#formAddUser')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
           const res = await api('/api/users', {
             method: 'POST',
             body: {
-              username: root.querySelector('#uUsername').value,
-              password: root.querySelector('#uPassword').value,
+              email: root.querySelector('#uEmail').value,
               fullName: root.querySelector('#uFullName').value,
               role: root.querySelector('#uRole').value,
               branch: root.querySelector('#uBranch').value,
             },
           });
-          showToast(`Đã tạo tài khoản ${res.user.username} (${res.user.roleLabel})!`);
+          showToast(`Đã cấp quyền cho ${res.user.email} (${res.user.roleLabel})!`);
           ctx.setState(res.state);
         } catch (err) {
           showToast(err.message, 'error');
